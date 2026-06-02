@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <script lang="ts">
     import { generateCluster, type Point } from "$lib/algorithms/generateCluster";
     import { triangulate } from "$lib/algorithms/triangulate";
@@ -35,3 +36,8 @@
 </script>
 
 <TriangleMesh {regions} />
+=======
+<h1>Welcome to SvelteKit</h1>
+<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+
+>>>>>>> main
