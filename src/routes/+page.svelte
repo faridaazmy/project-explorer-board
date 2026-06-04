@@ -1,3 +1,10 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
 
+<script lang="ts">
+    import TriangleCluster from '$lib/components/TriangleCluster.svelte';
+    import { fundingGroups } from '$lib/data/dummyData';
+
+</script>
+
+{#each fundingGroups as group}
+  <TriangleCluster group={group} />
+{/each}

@@ -1,0 +1,75 @@
+<script lang="ts">
+    import type { FundingGroup } from '$lib/data/dummyData';
+
+
+    const { group } = $props<{ group: FundingGroup }>();
+
+    let isOpen = false; //controls whether shape is folded or unfolded
+
+    const centerX = 300;
+    const centerY = 300;
+    const trianglesPerOctagon = 8;
+    const closedRadius = 28;
+    const openRadius = 150;
+
+
+    function toggleOpen() {
+        isOpen = !isOpen;
+    }
+
+    function getTriangles() {
+        return isOpen ? getOpenTriangles() : getClosedTriangles();
+    }
+
+    function getOpenTriangles(){
+        return group.projects.map((project, index) => {
+            const total = group.projects.length;
+            const angle = (index * Math.PI * 2) / total;
+
+            return{
+                project, 
+                x: centerX + openRadius * Math.cos(angle),
+                y: centerY + openRadius * Math.sin(angle),
+                rotation: (angle * 180) / Math.PI + 90
+            };
+        });
+    }
+
+    function getClosedTriangles(){
+        return group.projects.map((project, projectIndex) => {
+            const octagonIndex = Math.floor(projectIndex / trianglesPerOctagon);
+            const slotIndex = projectIndex % trianglesPerOctagon;
+
+            const angle = (slotIndex * Math.PI * 2) / trianglesPerOctagon;
+
+            const octagonCenterX = centerX + octagonIndex * 84;
+            const octagonCenterY = centerY ;
+
+            return {
+                project,
+                x: octagonCenterX,
+                y: octagonCenterY,
+                rotation: (angle * 180) / Math.PI,
+                foldShade: slotIndex % 2 === 0 ? 1 : 0.75
+            }
+        });
+    }
+
+
+
+
+</script>
+
+<svg width="600" height="600" >
+        {#each getTriangles() as triangle}
+            <polygon 
+            points={isOpen ? '0,-35 30,20 -30,20' : '0,0 42,-18 42,18'}
+            fill={group.color} 
+            fill-opacity={triangle.foldShade}
+            transform={`translate(${triangle.x}, ${triangle.y}) rotate(${triangle.rotation})`}
+            stroke="#333"
+            stroke-width="1"
+            stroke-opacity="0.45"
+             />
+        {/each}
+</svg>
