@@ -1,4 +1,4 @@
-/*import Konva from 'konva';
+import Konva from 'konva';
 
 export function createCanvas(container: HTMLDivElement) {
   const stage = new Konva.Stage({
@@ -10,27 +10,38 @@ export function createCanvas(container: HTMLDivElement) {
   const layer = new Konva.Layer();
   stage.add(layer);
 
-  const centerX = stage.width() / 2;
-  const centerY = stage.height() / 2;
   const radius = 80;
+  const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side
+  const sideAngle = (n: number) => (n + 0.5) * (2 * Math.PI / 8);
+
+  // Define which side connects each pair
+  const connections = [1, 0, -1];
+
+  const positions: { x: number, y: number }[] = [];
+  let x = stage.width() / 2;
+  let y = stage.height() / 2;
+  positions.push({ x, y });
+
+  for (const side of connections) {
+    const angle = sideAngle(side);
+    x += 2 * apothem * Math.cos(angle);
+    y += 2 * apothem * Math.sin(angle);
+    positions.push({ x, y });
+  }
+
+  for (const pos of positions) {
+    const octagon = createOctagon(pos.x, pos.y, radius, layer);
+    octagon.on('click', () => {
+      const vertices = getOctagonVertices(pos.x, pos.y, radius);
+      octagon.destroy();
+      createInnerTriangles(pos.x, pos.y, vertices, layer);
+      createOuterTriangles(pos.x, pos.y, vertices, layer, radius);
+      layer.draw();
+    });
+  }
   
-  const octagon = createOctagon(centerX, centerY, radius, layer);
-
-  //const octagon = createOctagon(centerX, centerY, radius, layer)
   layer.draw();
-
-  // so that when it is clicked, it divides into triangles
-  octagon.on('click', () => {
-    const vertices = getOctagonVertices(centerX, centerY, radius);
-    octagon.destroy();
-
-    createInnerTriangles(centerX, centerY, vertices, layer);
-    createOuterTriangles(centerX, centerY, vertices, layer, radius);
-
-    layer.draw();
-  });
-
-  return { stage, layer, octagon };
+  return { stage, layer };
 }
 
 function createOctagon(x: number, y: number, radius: number, layer: Konva.Layer) {
@@ -117,8 +128,9 @@ function getOctagonVertices(centerX: number, centerY: number, radius: number) {
   const vertices = [];
 
   for (let i = 0; i < sides; i++) {
-    const angle = ((Math.PI * 2) / sides) * i - Math.PI / 2;
+    const angle = ((Math.PI * 2) / sides) * i;    // with 8 sides it's 45 degrees each slice
 
+    // Polar to cartesian coordinates 
     vertices.push({
       x: centerX + radius * Math.cos(angle),
       y: centerY + radius * Math.sin(angle)
@@ -126,4 +138,4 @@ function getOctagonVertices(centerX: number, centerY: number, radius: number) {
   }
 
   return vertices;
-}*/
+}

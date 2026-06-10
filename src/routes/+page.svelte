@@ -1,4 +1,4 @@
-<script lang="ts">
+<!--<script lang="ts">
   import TriangleCluster from '$lib/components/TriangleCluster.svelte';
   import { fundingGroups } from '$lib/data/dummyData';
 
@@ -6,9 +6,9 @@
 
 {#each fundingGroups as group}
   <TriangleCluster group={group}/>
-{/each}
+{/each}-->
 
-<!-- <script lang="ts">
+<script lang="ts">
   import { onMount } from 'svelte';
   import { createCanvas } from '$lib/konva/createCanvas';
 
@@ -28,4 +28,4 @@
   }
 </style>
 
-<div bind:this={container}></div> -->
+<div bind:this={container}></div>
