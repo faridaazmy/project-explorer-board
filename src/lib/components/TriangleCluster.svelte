@@ -1,17 +1,15 @@
 <script lang="ts">
-    import type { FundingGroup } from '$lib/data/dummyData';
-
+    import type { FundingGroup, Project } from '$lib/data/dummyData';
 
     const { group } = $props<{ group: FundingGroup }>();
 
     let isOpen = false; //controls whether shape is folded or unfolded
 
-    const centerX = 300;
-    const centerY = 300;
+    const centerX = 100;
+    const centerY = 100;
     const trianglesPerOctagon = 8;
     const closedRadius = 28;
     const openRadius = 150;
-
 
     function toggleOpen() {
         isOpen = !isOpen;
@@ -22,7 +20,7 @@
     }
 
     function getOpenTriangles(){
-        return group.projects.map((project, index) => {
+        return group.projects.map((project: Project, index: number) => {
             const total = group.projects.length;
             const angle = (index * Math.PI * 2) / total;
 
@@ -36,13 +34,13 @@
     }
 
     function getClosedTriangles(){
-        return group.projects.map((project, projectIndex) => {
+        return group.projects.map((project: Project, projectIndex: number) => {
             const octagonIndex = Math.floor(projectIndex / trianglesPerOctagon);
             const slotIndex = projectIndex % trianglesPerOctagon;
 
             const angle = (slotIndex * Math.PI * 2) / trianglesPerOctagon;
 
-            const octagonCenterX = centerX + octagonIndex * 84;
+            const octagonCenterX = 50 + octagonIndex * 84;
             const octagonCenterY = centerY ;
 
             return {
@@ -54,13 +52,9 @@
             }
         });
     }
-
-
-
-
 </script>
 
-<svg width="600" height="600" >
+<svg width="600" height="200" >
         {#each getTriangles() as triangle}
             <polygon 
             points={isOpen ? '0,-35 30,20 -30,20' : '0,0 42,-18 42,18'}

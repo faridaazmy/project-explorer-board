@@ -38,6 +38,6 @@ export const fundingGroups: FundingGroup[] = [
         id: 'dissertation',
         name: 'Dissertation Projects',
         color: '#3357FF',
-        projects:createProjects(16, 'dissertation')
+        projects: createProjects(16, 'dissertation')
     },
 ];
