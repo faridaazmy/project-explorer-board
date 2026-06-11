@@ -11,11 +11,11 @@ export function createCanvas(container: HTMLDivElement) {
   stage.add(layer);
 
   const radius = 80;
-  const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side
-  const sideAngle = (n: number) => (n + 0.5) * (2 * Math.PI / 8);
+  const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side (an edge)
+  const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
   // Define which side connects each pair
-  const connections = [1, 0, -1];
+  const connections = [1, 0, 7];
 
   const positions: { x: number, y: number }[] = [];
   let x = stage.width() / 2;
