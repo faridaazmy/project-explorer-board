@@ -9,16 +9,24 @@
 {/each}-->
 
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { createCanvas } from '$lib/konva/createCanvas';
+    import { onMount } from 'svelte';
+    import { createCanvas } from '$lib/konva/createCanvas';
+    import { loadProjects}  from '$lib/data/projects';
+    
+    let container: HTMLDivElement | null = null;
+    let projectCount = $state(0);
+    onMount(async () => {
+        const projects = await loadProjects();
 
-  let container: HTMLDivElement | null = null;
+        console.log('Projects:', projects);
+        console.log('First Project:', projects[0]?.title);
+        projectCount = projects.length;
 
-  onMount(() => {
-    if (container) {
-      createCanvas(container);
-    }
-  });
+
+        if (container) {
+        createCanvas(container);
+        }
+    });
 </script>
 
 <style>
@@ -29,3 +37,5 @@
 </style>
 
 <div bind:this={container}></div>
+
+<p>Projects loaded: {projectCount}</p>
