@@ -1,4 +1,4 @@
-<script lang="ts">
+<!--<script lang="ts">
     import type { FundingGroup, Project } from '$lib/data/dummyData';
 
     const { group } = $props<{ group: FundingGroup }>();
@@ -66,4 +66,4 @@
             stroke-opacity="0.45"
              />
         {/each}
-</svg>
+</svg>-->

@@ -10,47 +10,98 @@ export function createCanvas(container: HTMLDivElement) {
   const layer = new Konva.Layer();
   stage.add(layer);
 
-  const radius = 80;
-  const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side (an edge)
-  const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
+  createOctagonGroup(layer, {
+    startX: 250,
+    startY: 300,
+    radius: 110,
+    color: '#9ac33b',
+    connections: [1, 0, 7],
+    outerSides: [
+      [0, 2, 3, 4, 5, 6, 7],   // octagon 1
+      [1, 2, 3, 7],   // octagon 2
+      [0, 1, 2, 6],   // octagon 3
+      [0, 1, 5, 6, 7]   // octagon 4
+    ]
+  })
 
-  // Define which side connects each pair
-  const connections = [1, 0, 7];
+  createOctagonGroup(layer, {
+    startX: 1100,
+    startY: 220,
+    radius: 110,
+    color: '#ff7bac',
+    connections: [],
+    outerSides: [
+      [0, 2, 3, 4, 5, 6, 7]
+    ]
+  })
 
-  const positions: { x: number, y: number }[] = [];
-  let x = stage.width() / 2;
-  let y = stage.height() / 2;
-  positions.push({ x, y });
-
-  for (const side of connections) {
-    const angle = sideAngle(side);
-    x += 2 * apothem * Math.cos(angle);
-    y += 2 * apothem * Math.sin(angle);
-    positions.push({ x, y });
-  }
-
-  for (const pos of positions) {
-    const octagon = createOctagon(pos.x, pos.y, radius, layer);
-    octagon.on('click', () => {
-      const vertices = getOctagonVertices(pos.x, pos.y, radius);
-      octagon.destroy();
-      createInnerTriangles(pos.x, pos.y, vertices, layer);
-      createOuterTriangles(pos.x, pos.y, vertices, layer, radius);
-      layer.draw();
-    });
-  }
+  createOctagonGroup(layer, {
+    startX: 1200,
+    startY: 600,
+    radius: 110,
+    color: '#ffd428',
+    connections: [],
+    outerSides: [
+      [3, 4, 5, 6, 7]
+    ]
+  })
   
   layer.draw();
   return { stage, layer };
 }
 
-function createOctagon(x: number, y: number, radius: number, layer: Konva.Layer) {
+function createOctagonGroup (
+  layer: Konva.Layer, 
+  config: {
+    startX: number,
+    startY: number,
+    radius: number,
+    color: string,
+    connections: number[],
+    outerSides: number[][]
+  }
+) {
+  const { startX, startY, radius, color, connections, outerSides } = config;
+  const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side (an edge)
+  const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
+
+  const positions: { x: number, y: number }[] = [];
+  let x = startX;
+  let y = startY;
+  positions.push({ x, y });
+
+  for (const side of connections) {
+    const angle = sideAngle(side);
+    // moves from one octagon's center to the next one so that they share a side
+    // they two octagons need to bring the apothem
+    x += 2 * apothem * Math.cos(angle);
+    y += 2 * apothem * Math.sin(angle);
+    positions.push({ x, y });
+  }
+
+  const octagons = positions.map(pos => createOctagon(pos.x, pos.y, radius, color, layer));
+
+  octagons.forEach(octagon => {
+      octagon.on('click', () => {
+        octagons.forEach((oct, i) => {
+          const pos = positions[i];
+          const vertices = getOctagonVertices(pos.x, pos.y, radius);
+          oct.destroy();
+          createInnerTriangles(pos.x, pos.y, vertices, color, layer);
+          createOuterTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i]);
+        });
+        layer.draw();
+      });
+    });
+}
+
+function createOctagon (x: number, y: number, radius: number, color: string, layer: Konva.Layer) {
   const octagon = new Konva.RegularPolygon({
     x,
     y,
     sides: 8,
     radius,
-    fill: '#9ac33b',
+    fill: color,
     stroke: 'black',
     strokeWidth: 2
   });
@@ -59,7 +110,7 @@ function createOctagon(x: number, y: number, radius: number, layer: Konva.Layer)
   return octagon;
 }
 
-function createInnerTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer) {
+function createInnerTriangles (centerX: number, centerY: number, vertices: { x: number; y: number }[], color: string, layer: Konva.Layer) {
   for (let i = 0; i < vertices.length; i++) {
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];
@@ -71,7 +122,7 @@ function createInnerTriangles(centerX: number, centerY: number, vertices: { x: n
         next.x, next.y
       ],
       closed: true,
-      fill: '#9ac33b',
+      fill: color,
       stroke: 'black',
       strokeWidth: 2
     });
@@ -80,11 +131,19 @@ function createInnerTriangles(centerX: number, centerY: number, vertices: { x: n
   }
 }
 
-function createOuterTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer, radius: number) {
+function createOuterTriangles (
+  centerX: number,
+  centerY: number,
+  vertices: { x: number; y: number }[],
+  color: string,
+  layer: Konva.Layer,
+  radius: number,
+  sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7]) {
   // triangle height is the same as inner geometry scale
   const height = radius;
 
   for (let i = 0; i < vertices.length; i++) {
+    if (!sides.includes(i)) continue;  // skip sides not in the list
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];    // needs modulo because the last one connects to the first 
 
@@ -114,7 +173,7 @@ function createOuterTriangles(centerX: number, centerY: number, vertices: { x: n
         tip.x, tip.y
       ],
       closed: true,
-      fill: '#9ac33b',
+      fill: color,
       stroke: 'black',
       strokeWidth: 2
     });
