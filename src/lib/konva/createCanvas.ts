@@ -79,20 +79,67 @@ function createOctagonGroup (
     positions.push({ x, y });
   }
 
-  const octagons = positions.map(pos => createOctagon(pos.x, pos.y, radius, color, layer));
+  let groupShapes: Konva.Shape[] = [];   // All the shapes in the screen so they can be destroyed by change of state
 
-  octagons.forEach(octagon => {
-      octagon.on('click', () => {
-        octagons.forEach((oct, i) => {
-          const pos = positions[i];
-          const vertices = getOctagonVertices(pos.x, pos.y, radius);
-          oct.destroy();
-          createInnerTriangles(pos.x, pos.y, vertices, color, layer);
-          createOuterTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i]);
-        });
-        layer.draw();
-      });
+  // Closed state: Destroys everything in the opened state and creates the starting octagons and closed triangles
+  const buildClosed = () => {
+    groupShapes.forEach(s => s.destroy());
+    groupShapes = [];
+
+    const octagons = positions.map(pos => {
+      const octagon = createOctagon(pos.x, pos.y, radius, color, layer);
+      groupShapes.push(octagon);
+      return octagon;
     });
+
+    const closedTriangles = positions.flatMap((pos, i) => {
+      const vertices = getOctagonVertices(pos.x, pos.y, radius);
+      const triangles = createClosedTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i]);
+      groupShapes.push(...triangles);   // ... unpacks the array so that it's correctly pushed 
+      return triangles;
+    });
+
+    octagons.forEach(octagon => octagon.on('click', openAll));
+    closedTriangles.forEach(triangles => triangles.on('click', openAll));
+
+    layer.draw();
+  };
+
+  // Opened state: Destroys everything in the closed state and adds the inner and outer triangles
+  const openAll = () => {
+    groupShapes.forEach(s => s.destroy());
+    groupShapes = [];
+
+    positions.forEach((pos, i) => {
+      const vertices = getOctagonVertices(pos.x, pos.y, radius);
+      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, layer);
+      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i]);
+      groupShapes.push(...inner, ...outer);
+    });
+
+    const stage = layer.getStage();
+    const onStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+      if (e.target !== stage) return;   // target is whatever is clicked, if something other than white space is clicked, it does nothing
+      
+      const pointer = stage.getPointerPosition()!;
+      
+      // Check if click is near any octagon in this group
+      const nearThisGroup = positions.some(pos => {
+        const dist = Math.hypot(pointer.x - pos.x, pointer.y - pos.y);
+        return dist < radius * 2.5;
+      });
+
+      if (nearThisGroup) {
+        stage.off('click', onStageClick);
+        buildClosed();
+      }
+    };
+    stage.on('click', onStageClick);
+    
+    layer.draw();
+  };
+
+  buildClosed();   // Default is closed
 }
 
 function createOctagon (x: number, y: number, radius: number, color: string, layer: Konva.Layer) {
@@ -111,6 +158,7 @@ function createOctagon (x: number, y: number, radius: number, color: string, lay
 }
 
 function createInnerTriangles (centerX: number, centerY: number, vertices: { x: number; y: number }[], color: string, layer: Konva.Layer) {
+  const result: Konva.Line[] = [];
   for (let i = 0; i < vertices.length; i++) {
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];
@@ -128,7 +176,9 @@ function createInnerTriangles (centerX: number, centerY: number, vertices: { x: 
     });
 
     layer.add(triangle);
+    result.push(triangle);
   }
+  return result;
 }
 
 function createOuterTriangles (
@@ -141,6 +191,7 @@ function createOuterTriangles (
   sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7]) {
   // triangle height is the same as inner geometry scale
   const height = radius;
+  const result: Konva.Line[] = [];
 
   for (let i = 0; i < vertices.length; i++) {
     if (!sides.includes(i)) continue;  // skip sides not in the list
@@ -179,7 +230,9 @@ function createOuterTriangles (
     });
 
     layer.add(triangle);
+    result.push(triangle);
   }
+  return result;
 }
 
 function getOctagonVertices(centerX: number, centerY: number, radius: number) {
@@ -197,4 +250,67 @@ function getOctagonVertices(centerX: number, centerY: number, radius: number) {
   }
 
   return vertices;
+}
+
+// Using practically the same createOuterTriangles() because i need the same triangles but outside
+function createClosedTriangles (
+  centerX: number,
+  centerY: number,
+  vertices: { x: number; y: number }[],
+  color: string,
+  layer: Konva.Layer,
+  radius: number,
+  sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7]){
+
+  const result: Konva.Line[] = [];
+  const height = radius * 0.7;
+
+  for (let i = 0; i < vertices.length; i++) {
+    if (!sides.includes(i)) continue;
+    const current = vertices[i];
+    const next = vertices[(i + 1) % vertices.length];
+
+    const mx = (current.x + next.x) / 2;
+    const my = (current.y + next.y) / 2;
+    const dx = mx - centerX;
+    const dy = my - centerY;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len;
+    const uy = dy / len;
+
+    // Subtract instead of sum so that they're outward
+    const tip = {
+      x: mx - ux * height,
+      y: my - uy * height
+    };
+
+    const triangle = new Konva.Line({
+      points: [
+        current.x, current.y,
+        next.x, next.y,
+        tip.x, tip.y
+      ],
+      closed: true,
+      fill: shadeColor(color, -20),
+      stroke: 'black',
+      strokeWidth: 2,
+      shadowColor: 'black',
+      shadowBlur: 3,
+      shadowOffset: { x: 4, y: 3 },
+      shadowOpacity: 0.5,
+    });
+
+    layer.add(triangle);
+    triangle.cache();   // makes the website less laggy because the shadow makes it slower
+    result.push(triangle);
+  }
+  return result;
+}
+
+function shadeColor(color: string, percent: number) {
+  const num = parseInt(color.replace('#', ''), 16);   // 16 because the number is in hexadecimal
+  const r = Math.min(255, Math.max(0, (num >> 16) + percent));   // right shift so we get only the first 8 bits (R)
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + percent));   // shifts right by 8 bits and removes the red bits
+  const b = Math.min(255, Math.max(0, (num & 0xff) + percent));   // removes the red and green bits
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
 }
