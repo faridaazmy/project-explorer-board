@@ -15,7 +15,7 @@
   let container: HTMLDivElement | null = null;
 
   onMount(() => {
-    if (container) {
+    if (container!) {
       createCanvas(container);
     }
   });

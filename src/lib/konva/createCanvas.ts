@@ -1,6 +1,7 @@
 import Konva from 'konva';
+import { createPopup, type PopupData } from './popup';
 
-export function createCanvas(container: HTMLDivElement) {
+export function createCanvas(container: HTMLDivElement, data: PopupData) {
   const stage = new Konva.Stage({
     container,
     width: window.innerWidth,
@@ -33,13 +34,15 @@ export function createCanvas(container: HTMLDivElement) {
     const octagon = createOctagon(pos.x, pos.y, radius, layer);
     octagon.on('click', () => {
       const vertices = getOctagonVertices(pos.x, pos.y, radius);
+
       octagon.destroy();
-      createInnerTriangles(pos.x, pos.y, vertices, layer);
-      createOuterTriangles(pos.x, pos.y, vertices, layer, radius);
+      layer.draw();
+      createInnerTriangles(pos.x, pos.y, vertices, layer, data);
+      createOuterTriangles(pos.x, pos.y, vertices, layer, radius, data);
       layer.draw();
     });
   }
-  
+
   layer.draw();
   return { stage, layer };
 }
@@ -59,10 +62,11 @@ function createOctagon(x: number, y: number, radius: number, layer: Konva.Layer)
   return octagon;
 }
 
-function createInnerTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer) {
+function createInnerTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer, data: PopupData) {
   for (let i = 0; i < vertices.length; i++) {
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];
+
 
     const triangle = new Konva.Line({
       points: [
@@ -77,10 +81,23 @@ function createInnerTriangles(centerX: number, centerY: number, vertices: { x: n
     });
 
     layer.add(triangle);
+    triangle.on('click', (e) => {
+      console.log("CLICK TRIANGLE");
+      const stage = e.target.getStage();
+      const pointer = stage?.getPointerPosition();
+      console.log(pointer);
+
+
+      if (!pointer) return;
+
+
+      createPopup(pointer.x, pointer.y, layer, data);
+    });
+
   }
 }
 
-function createOuterTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer, radius: number) {
+function createOuterTriangles(centerX: number, centerY: number, vertices: { x: number; y: number }[], layer: Konva.Layer, radius: number, data: PopupData) {
   // triangle height is the same as inner geometry scale
   const height = radius;
 
@@ -120,6 +137,17 @@ function createOuterTriangles(centerX: number, centerY: number, vertices: { x: n
     });
 
     layer.add(triangle);
+    triangle.on('click', (e) => {
+      const stage = e.target.getStage();
+      const pointer = stage?.getPointerPosition();
+
+      console.log(pointer);
+      console.log(data);
+
+      if (!pointer) return;
+
+      createPopup(pointer.x, pointer.y, layer, data);
+    });
   }
 }
 

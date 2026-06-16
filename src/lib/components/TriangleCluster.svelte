@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { FundingGroup, Project } from '$lib/data/dummyData';
-
+    // import type { FundingGroup, Project } from '$lib/data/dummyData';
+    import type TrianglePopup from './TrianglePopup.svelte';
     const { group } = $props<{ group: FundingGroup }>();
 
     let isOpen = false; //controls whether shape is folded or unfolded
@@ -14,6 +14,17 @@
     function toggleOpen() {
         isOpen = !isOpen;
     }
+
+    function openPopup(project: Project) {
+        selectedProject = project;
+        popupVisible = true;
+    }
+    function closePopup() {
+        popupVisible = false;
+        selectedProject = null;
+    }
+
+
 
     function getTriangles() {
         return isOpen ? getOpenTriangles() : getClosedTriangles();
@@ -67,3 +78,18 @@
              />
         {/each}
 </svg>
+
+
+<div style="
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: red;
+    padding: 30px;
+    color: white;
+    font-size: 24px;
+    z-index: 9999;
+">
+    POPUP TEST
+</div>
