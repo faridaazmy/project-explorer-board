@@ -24,8 +24,6 @@
         selectedProject = null;
     }
 
-
-
     function getTriangles() {
         return isOpen ? getOpenTriangles() : getClosedTriangles();
     }

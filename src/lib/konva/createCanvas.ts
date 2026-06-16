@@ -1,9 +1,9 @@
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
-import { createPopup, type PopupData } from './popup';
+import { createPopup } from './popup';
 import type { BadgeType } from './badge';
 
-export function createCanvas(container: HTMLDivElement, projects: Project[], data: PopupData) {
+export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
     container,
     width: window.innerWidth,
@@ -99,7 +99,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[], dat
       [0, 1, 2, 6],   // Octagon 3
       [0, 1, 5, 6, 7]   // Octagon 4
     ]
-  }, () => state, data)
+  }, () => state)
 
   createOctagonGroup(pinkKonvaGroup, layer, {
     startX: pinkStart.x,
@@ -111,7 +111,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[], dat
     outerSides: [
       [0, 2, 3, 4, 5, 6, 7]
     ]
-  }, () => state, data)
+  }, () => state)
 
   createOctagonGroup(yellowKonvaGroup, layer, {
     startX: yellowStart.x,
@@ -123,7 +123,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[], dat
     outerSides: [
       [3, 4, 5, 6, 7]
     ]
-  }, () => state, data)
+  }, () => state)
   
   layer.draw();
   return { stage, layer };
@@ -141,8 +141,7 @@ function createOctagonGroup (
     connections: number[],
     outerSides: number[][]
   },
-  getState: () => 'idle' | 'separated',
-  data: PopupData
+  getState: () => 'idle' | 'separated'
 ){
   const { startX, startY, radius, color, projects, connections, outerSides } = config;
   const apothem = radius * Math.cos(Math.PI / 8);   // Distance from the center to the middle of a side (an edge)
@@ -162,7 +161,7 @@ function createOctagonGroup (
     positions.push({ x, y });
   }
 
-  let groupShapes: Konva.Shape[] = [];   // All the shapes in the screen so they can be destroyed by change of state
+  let groupShapes: Konva.Node[] = [];   // All the shapes in the screen so they can be destroyed by change of state
 
   // Closed state: Destroys everything in the opened state and creates the starting octagons and closed triangles
   const buildClosed = () => {
@@ -195,14 +194,21 @@ function createOctagonGroup (
     groupShapes.forEach(s => s.destroy());
     groupShapes = [];
 
+    const slotsPerOctagon = outerSides.map(sides => 8 + sides.length);   // 8 inner triangles and one more for each connection the octagon has
+    
+    let projectIndex = 0;
     positions.forEach((pos, i) => {
       const vertices = getOctagonVertices(pos.x, pos.y, radius);
+      const slots = slotsPerOctagon[i];   // Quantity of projects that this specific octagon can display
+      const octagonProjects = projects.slice(projectIndex, projectIndex + slots);
+      projectIndex += slots;
 
-      const innerProjects = projects.slice(i * 16, i * 16 + 8);
-      const outerProjects = projects.slice(i * 16 + 8, i * 16 + 16);
+      // First 8 go to the inner ones, the rest go outside
+      const innerProjects = octagonProjects.slice(0, 8);
+      const outerProjects = octagonProjects.slice(8);
 
-      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects, data);
-      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects, data);
+      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects);
+      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects);
       groupShapes.push(...inner, ...outer);
     });
 
@@ -254,10 +260,9 @@ function createInnerTriangles (
   vertices: { x: number; y: number }[],
   color: string,
   container: Konva.Container,
-  projects: Project[],
-  data: PopupData
+  projects: Project[]
 ){
-  const result: Konva.Line[] = [];
+  const result: Konva.Node[] = [];
 
   for (let i = 0; i < vertices.length; i++) {
     const project = projects[i];
@@ -289,19 +294,40 @@ function createInnerTriangles (
     container.add(triangle);
     result.push(triangle);
 
+    if (project) {
+      const label = new Konva.Text({
+        x: triangleCenterX,
+        y: triangleCenterY,
+        rotation: textRotation,
+        offsetX: 35,
+        offsetY: 5,
+        text: project.title,
+        fontSize: 10,
+        width: 70,
+        align: 'center',
+        fill: 'black',
+        listening: false
+      });
+      container.add(label);
+      result.push(label);
+    }
+
     triangle.on('click', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
+      
       console.log(pointer);
-
       if (!pointer) return;
 
-      createPopup(pointer.x, pointer.y, container, {
-        title: project?.title ?? "Kein Titel",
-        description: project?.involved_members ?? "Keine Mitglieder",
+      const layer = e.target.getLayer();
+      if (!layer) return;
+
+      createPopup(pointer.x, pointer.y, layer, {
+        title: project?.title ?? "No title",
+        description: "Description",  // Database doesn't have a column with a description
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
-        profile: project?.involved_members ?? "Keine Mitglieder"
+        profile: project?.involved_members ?? "Unknown members"
       });
     });
   }
@@ -316,15 +342,14 @@ function createOuterTriangles(
   container: Konva.Container,
   radius: number,
   sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
-  projects: Project[] = [],
-  data: PopupData
+  projects: Project[] = []
 ){
   const height = radius;
-  const result: Konva.Line[] = [];
+  const result: Konva.Node[] = [];
 
+  let projectIndex = 0;
   for (let i = 0; i < vertices.length; i++) {
     if (!sides.includes(i)) continue;  // Skip sides not in the list
-    let projectIndex = 0;
     const project = projects[projectIndex];
     projectIndex++;
 
@@ -379,16 +404,17 @@ function createOuterTriangles(
       const pointer = stage?.getPointerPosition();
 
       console.log(pointer);
-      console.log(data);
-
       if (!pointer) return;
 
-      createPopup(pointer.x, pointer.y, container, {
-        title: project?.title ?? "Kein Titel",
-        description: project?.involved_members ?? "Keine Mitglieder",
+      const layer = e.target.getLayer();
+      if (!layer) return;
+
+      createPopup(pointer.x, pointer.y, layer, {
+        title: project?.title ?? "No title",
+        description: "Description",
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
-        profile: project?.involved_members ?? "Keine Mitglieder"
+        profile: project?.involved_members ?? "Unknown members"
       });
     });
 
@@ -407,7 +433,9 @@ function createOuterTriangles(
         listening: false
       });
       container.add(label);
+      result.push(label);
     }
+
   }
   return result;
 }

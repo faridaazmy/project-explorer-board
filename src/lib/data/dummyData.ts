@@ -1,4 +1,4 @@
-export type FundingGroupId = 'individual' | 'funded' | 'dissertation';
+/*export type FundingGroupId = 'individual' | 'funded' | 'dissertation';
 
 export type Project = {
     id: string;
@@ -40,4 +40,4 @@ export const fundingGroups: FundingGroup[] = [
         color: '#3357FF',
         projects: createProjects(16, 'dissertation')
     },
-];
+];*/

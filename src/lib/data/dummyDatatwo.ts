@@ -1,4 +1,4 @@
-// kleines Beispiel-Popup-Aufruf
+/*// kleines Beispiel-Popup-Aufruf
 // Hinweis: Import entfernt, damit die Datei ohne externes './popup' kompiliert.
 // Erwartet ein beliebiges Layer-Objekt (any), damit keine Abhängigkeit zu Konva-Typen besteht.
 function testPopup(layer: any) {
@@ -10,4 +10,4 @@ function testPopup(layer: any) {
         description: "Das ist ein Test-Text aus deiner Fake-DB. Alles funktioniert 🎉",
         imageUrl: "https://picsum.photos/300/300"
     });
-}
+}*/

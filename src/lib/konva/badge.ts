@@ -1,12 +1,11 @@
 import Konva from 'konva';
 
-export type BadgeType = 'individual' | 'founded' | 'dissertation';
-
+export type BadgeType = 'individual' | 'funded' | 'phd';
 
 const BADGE_COLORS: Record<BadgeType, { fill: string; text: string }> = {
     individual: { fill: '#9ac33b', text: 'black' },
-    founded: { fill: '#ff7bac', text: 'black' },
-    dissertation: { fill: '#ffd428', text: 'black' }
+    funded: { fill: '#ff7bac', text: 'black' },
+    phd: { fill: '#ffd428', text: 'black' }
 };
 
 export function createBadge(
@@ -20,7 +19,6 @@ export function createBadge(
     const label = type.charAt(0).toUpperCase() + type.slice(1);
     const width = 70;
     const height = 18;
-
 
     const pill = new Konva.Rect({
         x,
@@ -49,6 +47,4 @@ export function createBadge(
     group.add(pill);
     group.add(text);
     layer.draw();
-
-
 }

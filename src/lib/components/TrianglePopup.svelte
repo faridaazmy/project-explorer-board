@@ -1,4 +1,4 @@
-<script lang="ts">
+<!--<script lang="ts">
 </script>
 
 <div style="
@@ -13,4 +13,4 @@
     z-index: 9999;
 ">
     POPUP TEST
-</div>
+</div>-->

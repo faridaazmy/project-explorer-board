@@ -1,11 +1,9 @@
-// popup.ts
 import Konva from 'konva';
 import { createScrollableText } from './scrollableText';
 import profileIcon from '$lib/assets/profile icon.png';
 import { createBadge, type BadgeType } from './badge';
 
 const popups: Konva.Group[] = [];
-
 
 let activePopup: Konva.Group | null = null;
 
@@ -15,7 +13,6 @@ export type PopupData = {
     imageUrl: string;
     badgeType: BadgeType;
     profile: string;
-
 }
 
 export function getFontSize(text: string, maxWidth: number, maxHeight: number, maxFontSize: number): number {
@@ -36,14 +33,9 @@ export function getFontSize(text: string, maxWidth: number, maxHeight: number, m
     return fontSize;
 }
 
-export function createPopup(x: number, y: number, layer: Konva.Layer, data: PopupData
-) {
-
-
+export function createPopup(x: number, y: number, layer: Konva.Layer, data: PopupData) {
     //const WIDTH = 300;
     //const HEIGHT = 240;
-
-
 
     const group = new Konva.Group({
         x,
@@ -61,19 +53,19 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         shadowBlur: 10,
         shadowOpacity: 0.2
     });
-    const fontSize = getFontSize(data?.title ?? "Kein Titel", 280, 35, 15);
+
+    const fontSize = getFontSize(data?.title ?? "No title", 280, 35, 15);
+
     const title = new Konva.Text({
         x: 9,
         y: 7,
         width: 280,
-        text: data?.title ?? "Kein Titel, ein ganz langer text um zu schauen ob es funktioniert",
+        text: data?.title ?? "No title",
         fontSize: fontSize,
         fill: 'black',
         align: 'center',
         wrap: 'word'
     });
-
-
 
     const profileImg = new Image();
     profileImg.onload = () => {
@@ -89,25 +81,22 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     };
     profileImg.src = profileIcon;
 
-
-
     const profile = new Konva.Text({
         x: 27,
         y: 66,
-        //width: 280,
-        text: data?.profile ?? "von frau blablabla",
+        width: 265,
+        text: data?.profile ?? "Unknown members",
         fontSize: 10,
         fill: 'black',
-        align: 'center',
+        align: 'left',
         wrap: 'word',
-        textDecoration: 'underline'
+        // textDecoration: 'underline'
     });
-
 
     /*const description = new Konva.Text({
         x: 5,
         y: 85,
-        text: data?.description ?? "Keine Beschreibung ganz langer text um zu schauen ob es funktioniert damit ich das weiß hahahhaahahahahahahahahahahahahahahahahahahahahahahahahahahahhahahahaahahahahahahahhahhshshsshshshshshshshshhshshshshshshshshhshshshhhhhshshshshsh",
+        text: data?.description ?? "No description",
         fontSize: 11,
         fill: '#333',
         width: 150,
@@ -129,7 +118,6 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     };
     img.src = data?.imageUrl ?? "https://picsum.photos/150/150";
 
-
     const closeCircle = new Konva.Circle({
         x: 4.5,
         y: 2.7,
@@ -139,7 +127,6 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         strokeWidth: 0.5,
         opacity: 0.8,
     });
-
 
     const closeBtn = new Konva.Text({
         x: 0 - 2.8,
@@ -160,12 +147,12 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         if (index > -1) popups.splice(index, 1);
     });
 
-
     group.add(rect);
     group.add(title);
     group.add(profile);
+
     createBadge(group, layer, data?.badgeType ?? "individual", 8, 42);
-    createScrollableText(group, layer, data?.description ?? "Keine Beschreibung kdjsfaklsdjflakjsdfölajsdklfjasdlkfjaösdklföasdlkfjkasdölfjksadöfjsladkfjlksdjflksdajflkjasdlkfjalksdjflksdajflksjdklfjasldfjlksdjflksadjflksjdlfjsdklfjalsdjflksadjflkjasdlkfjasldjflksdjfkasdjflksdjfklsdjflkasdjfljasdlkfjalsdkjflksadjflasdjflkasdjflkasdjfljsadlfjasldkjkjsdflkjasdlkjflksdjflksdjlkfjsdkljflksdjflksjdlfkjslkdjflskdjflksdjflkjsdlkfjlsdkjflksdjfklsjdlkfjsdlkfjlksdjflksdjflkjsdlfkjsdlkfjlkadsjflkasdjflkajdsflkajdslkfjalkdsjflksdjflkasdjflkj", 5, 85, 150, 140);
+    createScrollableText(group, layer, data?.description ?? "No description", 5, profile.height() + 80, 150, 140);
     if (imageNode) group.add(imageNode);
     group.add(closeCircle);
     group.add(closeBtn);
