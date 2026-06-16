@@ -24,7 +24,7 @@
 
 
         if (container) {
-        createCanvas(container);
+            createCanvas(container, projects);
         }
     });
 </script>
@@ -37,5 +37,3 @@
 </style>
 
 <div bind:this={container}></div>
-
-<p>Projects loaded: {projectCount}</p>

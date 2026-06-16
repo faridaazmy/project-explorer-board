@@ -1,20 +1,28 @@
+import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 
-export function createCanvas(container: HTMLDivElement) {
+export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
     container,
-    width: window.innerWidth,
-    height: window.innerHeight
+    width: window.innerWidth ,
+    height: window.innerHeight 
   });
 
   const layer = new Konva.Layer();
   stage.add(layer);
+  
+  //spliting projects by project type 
+  const fundedProjects = projects.filter(project => project.project_type === 'funded');
+  const individualProjects = projects.filter(project => project.project_type === 'individual');
+  const phdProjects = projects.filter(project => project.project_type === 'phd'); 
+
 
   createOctagonGroup(layer, {
     startX: 250,
     startY: 300,
     radius: 110,
     color: '#9ac33b',
+    projects: individualProjects,
     connections: [1, 0, 7],
     outerSides: [
       [0, 2, 3, 4, 5, 6, 7],   // octagon 1
@@ -29,6 +37,7 @@ export function createCanvas(container: HTMLDivElement) {
     startY: 220,
     radius: 110,
     color: '#ff7bac',
+    projects: fundedProjects,
     connections: [],
     outerSides: [
       [0, 2, 3, 4, 5, 6, 7]
@@ -40,6 +49,7 @@ export function createCanvas(container: HTMLDivElement) {
     startY: 600,
     radius: 110,
     color: '#ffd428',
+    projects: phdProjects,
     connections: [],
     outerSides: [
       [3, 4, 5, 6, 7]
@@ -57,11 +67,12 @@ function createOctagonGroup (
     startY: number,
     radius: number,
     color: string,
+    projects: Project[],
     connections: number[],
     outerSides: number[][]
   }
 ) {
-  const { startX, startY, radius, color, connections, outerSides } = config;
+  const { startX, startY, radius, color, projects, connections, outerSides } = config;
   const apothem = radius * Math.cos(Math.PI / 8);   // distance from the center to the middle of a side (an edge)
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
@@ -87,8 +98,12 @@ function createOctagonGroup (
           const pos = positions[i];
           const vertices = getOctagonVertices(pos.x, pos.y, radius);
           oct.destroy();
-          createInnerTriangles(pos.x, pos.y, vertices, color, layer);
-          createOuterTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i]);
+
+          const innerProjects = projects.slice(i * 16, i * 16 + 8);
+          const outerProjects = projects.slice(i * 16 + 8, i * 16 + 16);
+          
+          createInnerTriangles(pos.x, pos.y, vertices, color, layer, innerProjects);
+          createOuterTriangles(pos.x, pos.y, vertices, color, layer, radius, outerSides[i], outerProjects);
         });
         layer.draw();
       });
@@ -110,11 +125,22 @@ function createOctagon (x: number, y: number, radius: number, color: string, lay
   return octagon;
 }
 
-function createInnerTriangles (centerX: number, centerY: number, vertices: { x: number; y: number }[], color: string, layer: Konva.Layer) {
+function createInnerTriangles (centerX: number, centerY: number, vertices: { x: number; y: number }[], color: string, layer: Konva.Layer, projects: Project[]) {
   for (let i = 0; i < vertices.length; i++) {
+    const project = projects[i];
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];
 
+    //calculates each triangle's center and rotation angle. 
+    const triangleCenterX = (centerX + current.x + next.x) / 3;
+    const triangleCenterY = (centerY + current.y + next.y) / 3;
+    const angle = Math.atan2(triangleCenterY - centerY, triangleCenterX - centerX);
+    let textRotation = (angle * 180) / Math.PI;
+
+    if (textRotation > 90 || textRotation < -90) {
+    textRotation += 180;
+  }
+   
     const triangle = new Konva.Line({
       points: [
         centerX, centerY,
@@ -128,6 +154,25 @@ function createInnerTriangles (centerX: number, centerY: number, vertices: { x: 
     });
 
     layer.add(triangle);
+
+    if(project) {
+        const label = new Konva.Text({
+          x: triangleCenterX,
+          y: triangleCenterY,
+          rotation: textRotation,
+          offsetX: 35,
+          offsetY: 5,
+          text: project.title,
+          fontSize: 10,
+          width: 70,
+          align: 'center',
+          fill: 'black',
+          listening: false
+        });
+
+        layer.add(label);
+    }
+    
   }
 }
 
@@ -138,12 +183,17 @@ function createOuterTriangles (
   color: string,
   layer: Konva.Layer,
   radius: number,
-  sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7]) {
+  sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
+  projects: Project[] = []) {
   // triangle height is the same as inner geometry scale
   const height = radius;
 
   for (let i = 0; i < vertices.length; i++) {
     if (!sides.includes(i)) continue;  // skip sides not in the list
+    let projectIndex = 0;
+    const project = projects[projectIndex];
+    projectIndex++;
+
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];    // needs modulo because the last one connects to the first 
 
@@ -166,6 +216,15 @@ function createOuterTriangles (
       y: my + uy * height
     };
 
+    const triangleCenterX = (current.x + next.x + tip.x) / 3;
+    const triangleCenterY = (current.y + next.y + tip.y) / 3;
+    const angle = Math.atan2(tip.y - centerY, tip.x - centerX);
+    let textRotation = (angle * 180) / Math.PI;
+
+    if (textRotation > 90 || textRotation < -90) {
+      textRotation += 180;
+    }
+    
     const triangle = new Konva.Line({
       points: [
         current.x, current.y,
@@ -179,6 +238,24 @@ function createOuterTriangles (
     });
 
     layer.add(triangle);
+
+    if(project) {
+      const label = new Konva.Text({
+        x: triangleCenterX,
+        y: triangleCenterY, 
+        rotation: textRotation,
+        offsetX: 35,
+        offsetY: 5,
+        text: project.title,
+        fontSize: 10,
+        width: 70,
+        align: 'center',
+        fill: 'black',
+        listening: false
+      });
+        layer.add(label);
+    }
+
   }
 }
 
