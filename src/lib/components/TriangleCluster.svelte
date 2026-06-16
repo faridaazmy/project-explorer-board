@@ -15,6 +15,17 @@
         isOpen = !isOpen;
     }
 
+    function openPopup(project: Project) {
+        selectedProject = project;
+        popupVisible = true;
+    }
+    function closePopup() {
+        popupVisible = false;
+        selectedProject = null;
+    }
+
+
+
     function getTriangles() {
         return isOpen ? getOpenTriangles() : getClosedTriangles();
     }
