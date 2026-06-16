@@ -14,9 +14,27 @@ export type PopupData = {
     description: string;
     imageUrl: string;
     badgeType: BadgeType;
+    profile: string;
 
 }
 
+export function getFontSize(text: string, maxWidth: number, maxHeight: number, maxFontSize: number): number {
+    let fontSize = maxFontSize;
+
+    while (fontSize > 8) {
+        const testText = new Konva.Text({
+            text,
+            fontSize,
+            width: maxWidth,
+            wrap: 'word'
+        });
+
+        if (testText.height() <= maxHeight) break;
+        fontSize--;
+    }
+
+    return fontSize;
+}
 
 export function createPopup(x: number, y: number, layer: Konva.Layer, data: PopupData
 ) {
@@ -43,17 +61,19 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         shadowBlur: 10,
         shadowOpacity: 0.2
     });
-
+    const fontSize = getFontSize(data?.title ?? "Kein Titel", 280, 35, 15);
     const title = new Konva.Text({
         x: 9,
         y: 7,
         width: 280,
         text: data?.title ?? "Kein Titel, ein ganz langer text um zu schauen ob es funktioniert",
-        fontSize: 15,
+        fontSize: fontSize,
         fill: 'black',
         align: 'center',
         wrap: 'word'
     });
+
+
 
     const profileImg = new Image();
     profileImg.onload = () => {
@@ -75,7 +95,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         x: 27,
         y: 66,
         //width: 280,
-        text: data?.title ?? "von frau blablabla",
+        text: data?.profile ?? "von frau blablabla",
         fontSize: 10,
         fill: 'black',
         align: 'center',
@@ -149,7 +169,6 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     if (imageNode) group.add(imageNode);
     group.add(closeCircle);
     group.add(closeBtn);
-
 
     layer.add(group);
     group.moveToTop();
