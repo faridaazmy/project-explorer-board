@@ -9,9 +9,9 @@
 {/each}-->
 
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { loadProjects } from '$lib/data/projects';
     import { createCanvas } from '$lib/konva/createCanvas';
-    import { loadProjects}  from '$lib/data/projects';
+    import { onMount } from 'svelte';
     
     let container: HTMLDivElement | null = null;
     let projectCount = $state(0);
@@ -33,6 +33,7 @@
   div {
     width: 100vw;
     height: 100vh;
+    touch-action: none; 
   }
 </style>
 

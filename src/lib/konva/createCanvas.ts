@@ -1,7 +1,7 @@
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
-import { createPopup } from './popup';
 import type { BadgeType } from './badge';
+import { createPopup } from './popup';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -24,7 +24,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   let state: 'idle' | 'separated' = 'idle';
 
   // Same logic as in createGroup() so that octagons groups share sides
-  const radius = 110;
+  const radius = 130;
   const apothem = radius * Math.cos(Math.PI / 8);
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
@@ -52,9 +52,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   const separatedPositions = {
-    green:  { x: 250,  y: 300 },
-    pink:   { x: 1100, y: 220 },
-    yellow: { x: 1200, y: 600 }
+    green:  { x: 300,  y: 300 },
+    pink:   { x: 1300, y: 250 },
+    yellow: { x: 1600, y: 650 }
   };
 
   const greenKonvaGroup = new Konva.Group();
@@ -85,14 +85,14 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   // Clicking the idle mode it separates --> Should be changed to sensor mechanism
-  stage.on('click', () => {
+  stage.on('click tap', () => {
     if (state === 'idle') separate();
   });
 
   createOctagonGroup(greenKonvaGroup, layer, {
     startX: greenStart.x,
     startY: greenStart.y,
-    radius: 110,
+    radius: 130,
     color: '#9ac33b',
     projects: individualProjects,
     connections: [1, 0, 7],
@@ -107,7 +107,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   createOctagonGroup(pinkKonvaGroup, layer, {
     startX: pinkStart.x,
     startY: pinkStart.y,
-    radius: 110,
+    radius: 130,
     color: '#ff7bac',
     projects: fundedProjects,
     connections: [],
@@ -119,7 +119,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   createOctagonGroup(yellowKonvaGroup, layer, {
     startX: yellowStart.x,
     startY: yellowStart.y,
-    radius: 110,
+    radius: 130,
     color: '#ffd428',
     projects: phdProjects,
     connections: [],
@@ -184,8 +184,8 @@ function createOctagonGroup (
       return triangles;
     });
 
-    octagons.forEach(octagon => octagon.on('click', openAll));
-    closedTriangles.forEach(triangles => triangles.on('click', openAll));
+    octagons.forEach(octagon => octagon.on('click tap', openAll));
+    closedTriangles.forEach(triangles => triangles.on('click tap', openAll));
 
     layer.draw();
   };
@@ -216,7 +216,7 @@ function createOctagonGroup (
     });
 
     const stage = layer.getStage();
-    const onStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const onStageClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       if (e.target !== stage) return;   // Target is whatever is clicked, if something other than white space is clicked, it does nothing
       
       const pointer = stage.getPointerPosition()!;
@@ -230,11 +230,11 @@ function createOctagonGroup (
       });
 
       if (nearThisGroup) {
-        stage.off('click', onStageClick);
+        stage.off('click tap', onStageClick);
         buildClosed();
       }
     };
-    stage.on('click', onStageClick);
+    stage.on('click tap', onStageClick);
     
     layer.draw();
   };
@@ -320,7 +320,7 @@ function createInnerTriangles (
       result.push(...nodes);
     }
 
-    triangle.on('click', (e) => {
+    triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
       
@@ -332,7 +332,7 @@ function createInnerTriangles (
 
       createPopup(pointer.x, pointer.y, layer, {
         title: project?.title ?? "No title",
-        description: "Description",  // Database doesn't have a column with a description
+        description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",  // Database doesn't have a column with a description
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
         profile: project?.involved_members ?? "Unknown members"
@@ -404,7 +404,7 @@ function createOuterTriangles(
     container.add(triangle);
     result.push(triangle);
 
-    triangle.on('click', (e) => {
+    triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
 
@@ -416,7 +416,7 @@ function createOuterTriangles(
 
       createPopup(pointer.x, pointer.y, layer, {
         title: project?.title ?? "No title",
-        description: "Description",
+        description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
         profile: project?.involved_members ?? "Unknown members"

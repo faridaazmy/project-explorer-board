@@ -1,7 +1,7 @@
-import Konva from 'konva';
-import { createScrollableText } from './scrollableText';
 import profileIcon from '$lib/assets/profile icon.png';
+import Konva from 'konva';
 import { createBadge, type BadgeType } from './badge';
+import { createScrollableText } from './scrollableText';
 
 const popups: Konva.Group[] = [];
 
@@ -139,7 +139,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         opacity: 0.8,
     });
 
-    closeBtn.on('click', () => {
+    closeBtn.on('click tap', () => {
         group.destroy();
         layer.draw();
 
