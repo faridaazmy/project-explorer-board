@@ -29,7 +29,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
   // Start of green in the idle mode (not the same as separated)
-  const greenStart = { x: 380, y: 270}
+  const greenStart = { x: 520, y: 340}
   const greenConnections = [1, 0, 7];
 
   // Green's last octagon position
