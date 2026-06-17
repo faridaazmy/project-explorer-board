@@ -1,6 +1,8 @@
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 
+const imageCache = new Map<string, HTMLImageElement>();
+
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
     container,
@@ -15,7 +17,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const fundedProjects = projects.filter(project => project.project_type === 'funded');
   const individualProjects = projects.filter(project => project.project_type === 'individual');
   const phdProjects = projects.filter(project => project.project_type === 'phd'); 
-
+  preloadProjectImages(projects);
 
   createOctagonGroup(layer, {
     startX: 250,
@@ -141,12 +143,9 @@ function createInnerTriangles (centerX: number, centerY: number, vertices: { x: 
     textRotation += 180;
   }
    
+    const trianglePoints = [centerX, centerY,current.x, current.y,next.x, next.y];
     const triangle = new Konva.Line({
-      points: [
-        centerX, centerY,
-        current.x, current.y,
-        next.x, next.y
-      ],
+      points: trianglePoints,
       closed: true,
       fill: color,
       stroke: 'black',
@@ -155,7 +154,7 @@ function createInnerTriangles (centerX: number, centerY: number, vertices: { x: 
 
     layer.add(triangle);
 
-    if(project) {
+    /** if(project) {
         const label = new Konva.Text({
           x: triangleCenterX,
           y: triangleCenterY,
@@ -171,8 +170,11 @@ function createInnerTriangles (centerX: number, centerY: number, vertices: { x: 
         });
 
         layer.add(label);
-    }
+    }**/
     
+    if(project) {
+      addImageToTriangle(layer, project, trianglePoints);
+    }
   }
 }
 
@@ -188,9 +190,9 @@ function createOuterTriangles (
   // triangle height is the same as inner geometry scale
   const height = radius;
 
+  let projectIndex = 0;
   for (let i = 0; i < vertices.length; i++) {
     if (!sides.includes(i)) continue;  // skip sides not in the list
-    let projectIndex = 0;
     const project = projects[projectIndex];
     projectIndex++;
 
@@ -225,12 +227,9 @@ function createOuterTriangles (
       textRotation += 180;
     }
     
+    const trianglePoints = [current.x, current.y, next.x, next.y, tip.x, tip.y];
     const triangle = new Konva.Line({
-      points: [
-        current.x, current.y,
-        next.x, next.y,
-        tip.x, tip.y
-      ],
+      points: trianglePoints,
       closed: true,
       fill: color,
       stroke: 'black',
@@ -240,20 +239,7 @@ function createOuterTriangles (
     layer.add(triangle);
 
     if(project) {
-      const label = new Konva.Text({
-        x: triangleCenterX,
-        y: triangleCenterY, 
-        rotation: textRotation,
-        offsetX: 35,
-        offsetY: 5,
-        text: project.title,
-        fontSize: 10,
-        width: 70,
-        align: 'center',
-        fill: 'black',
-        listening: false
-      });
-        layer.add(label);
+      addImageToTriangle(layer, project, trianglePoints);
     }
 
   }
@@ -274,4 +260,108 @@ function getOctagonVertices(centerX: number, centerY: number, radius: number) {
   }
 
   return vertices;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  const cachedImage = imageCache.get(src);
+
+  if (cachedImage) {
+    return Promise.resolve(cachedImage);
+  }
+
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+  
+    image.onload = () => {
+      imageCache.set(src, image);
+      resolve(image);
+    };
+
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+function crop(image: HTMLImageElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
+    const imageRatio = image.width / image.height;
+    const targetRatio = targetWidth / targetHeight;
+
+    let cropWidth = image.width;
+    let cropHeight = image.height;
+
+    if (imageRatio > targetRatio) {
+        cropWidth = image.height * targetRatio;
+    } else {
+        cropHeight = image.width / targetRatio;
+    } 
+
+    const cropX = (image.width - cropWidth) *focusX;
+    const cropY = (image.height - cropHeight) * focusY;
+
+    return{
+      x: cropX,
+      y: cropY,
+      width: cropWidth,
+      height: cropHeight
+    };
+}
+
+async function addImageToTriangle(layer: Konva.Layer, project: Project, points: number[]){
+    const image = await loadImage(project.teaser_image);
+
+    const xs = [points[0], points[2], points[4]];
+    const ys = [points[1], points[3], points[5]];
+
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+
+    const width = maxX - minX;
+    const height = maxY - minY;
+
+    const group = new Konva.Group({
+        clipFunc: (ctx) => {
+            ctx.beginPath();
+            ctx.moveTo(points[0], points[1]);
+            ctx.lineTo(points[2], points[3]);
+            ctx.lineTo(points[4], points[5]);
+            ctx.closePath();
+        }
+    });
+
+    const croppedImage = crop(image, width, height, 0.5, 0);
+    
+    const konvaImage = new Konva.Image({
+        image,
+        x: minX,
+        y: minY,
+        width,
+        height, 
+        crop: croppedImage
+    });
+
+    group.add(konvaImage);
+    layer.add(group);
+
+    const outline = new Konva.Line({
+        points,
+        closed: true,
+        stroke: 'black',
+        strokeWidth: 2,
+        listening: false
+      });
+    layer.add(outline);
+
+    layer.batchDraw();
+}
+
+function preloadProjectImages(projects: Project[]) {
+    projects.forEach(project => {
+      if (project.teaser_image) {
+        loadImage(project.teaser_image).catch(() => {
+          console.warn(`Failed to load image for project ${project.title}`);
+        }); 
+      }
+    });
 }
