@@ -21,8 +21,7 @@
         console.log('Projects:', projects);
         console.log('First Project:', projects[0]?.title);
         projectCount = projects.length;
-
-
+        
         if (container!) {
             createCanvas(container, projects);
         }

@@ -62,34 +62,28 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const yellowKonvaGroup = new Konva.Group();
   layer.add(greenKonvaGroup, pinkKonvaGroup, yellowKonvaGroup);
 
-  const groups = [
-    { konvaGroup: greenKonvaGroup, idleStart: greenStart, separatedPos: separatedPositions.green },
-    { konvaGroup: pinkKonvaGroup, idleStart: pinkStart, separatedPos: separatedPositions.pink },
-    { konvaGroup: yellowKonvaGroup, idleStart: yellowStart, separatedPos: separatedPositions.yellow }
-  ]
+  const waveAnimation = new Konva.Animation((frame) => {
+    const time = frame.time / 1000;
+    const amplitude = 8;
+    const speed = 1.5;
 
-  // Animates the groups from the idle mode to the separed mode
-  const separate = () => {
-    if (state !== 'idle') return;
-    state = 'separated';
+    groups.forEach(({ konvaGroup, idleStart, separatedPos, getIsOpen }, i) => {
+      if (getIsOpen()) return;
 
-    groups.forEach(({ konvaGroup, idleStart, separatedPos }) => {
-      new Konva.Tween({
-        node: konvaGroup,
-        duration: 0.6,
-        x: separatedPos.x - idleStart.x,
-        y: separatedPos.y - idleStart.y,
-        onFinish: () => layer.draw()
-      }).play();
+      if (state === 'idle') {
+        const wave = Math.sin(time * speed) * amplitude;
+        konvaGroup.y(wave);
+      } else {
+        const phase = i * (Math.PI / 2);
+        const wave = Math.sin(time * speed + phase) * amplitude;   // Adding the phase so that they're not all at the same point
+        konvaGroup.y(separatedPos.y - idleStart.y + wave);
+      }
     });
-  };
+  }, layer);
 
-  // Clicking the idle mode it separates --> Should be changed to sensor mechanism
-  stage.on('click tap', () => {
-    if (state === 'idle') separate();
-  });
+  waveAnimation.start();
 
-  createOctagonGroup(greenKonvaGroup, layer, {
+  const { buildClosed: closeGreen, getIsOpen: greenIsOpen } = createOctagonGroup(greenKonvaGroup, layer, {
     startX: greenStart.x,
     startY: greenStart.y,
     radius: 130,
@@ -101,10 +95,19 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
       [1, 2, 3, 7],   // Octagon 2
       [0, 1, 2, 6],   // Octagon 3
       [0, 1, 5, 6, 7]   // Octagon 4
-    ]
-  }, () => state)
+    ],
+    glowSides: [
+      [],
+      [4, 6],
+      [3],
+      [2, 4]
+    ],
+    labelText: 'INDIVIDUAL',
+    angleOffset: (2 * Math.PI) / 3,
+    flipArc: true, 
+  }, () => state);
 
-  createOctagonGroup(pinkKonvaGroup, layer, {
+  const { buildClosed: closePink, getIsOpen: pinkIsOpen } = createOctagonGroup(pinkKonvaGroup, layer, {
     startX: pinkStart.x,
     startY: pinkStart.y,
     radius: 130,
@@ -113,10 +116,16 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     connections: [],
     outerSides: [
       [0, 2, 3, 4, 5, 6, 7]
-    ]
-  }, () => state)
+    ],
+    glowSides: [
+      [1]
+    ],
+    labelText: 'FUNDED',
+    angleOffset: (3 * Math.PI) / 2,
+    flipArc: false,
+  }, () => state);
 
-  createOctagonGroup(yellowKonvaGroup, layer, {
+  const { buildClosed: closeYellow, getIsOpen: yellowIsOpen } = createOctagonGroup(yellowKonvaGroup, layer, {
     startX: yellowStart.x,
     startY: yellowStart.y,
     radius: 130,
@@ -125,10 +134,87 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     connections: [],
     outerSides: [
       [3, 4, 5, 6, 7]
-    ]
-  }, () => state)
+    ],
+    glowSides: [
+      [0, 1, 2]
+    ],
+    labelText: 'PHD',
+    angleOffset: 5,
+    flipArc: false,
+  }, () => state);
+
+  const groups = [
+    { konvaGroup: greenKonvaGroup, idleStart: greenStart, separatedPos: separatedPositions.green, getIsOpen: greenIsOpen },
+    { konvaGroup: pinkKonvaGroup, idleStart: pinkStart, separatedPos: separatedPositions.pink, getIsOpen: pinkIsOpen },
+    { konvaGroup: yellowKonvaGroup, idleStart: yellowStart, separatedPos: separatedPositions.yellow, getIsOpen: yellowIsOpen }
+  ]
+
+  // Animates the groups from the idle mode to the separed mode
+  const separate = () => {
+    if (state !== 'idle') return;
+    state = 'separated';
+    waveAnimation.stop();
+
+    groups.forEach(({ konvaGroup, idleStart, separatedPos }) => {
+      new Konva.Tween({
+        node: konvaGroup,
+        duration: 0.6,
+        x: separatedPos.x - idleStart.x,
+        y: separatedPos.y - idleStart.y,
+        onFinish: () => {
+          layer.batchDraw(); 
+          waveAnimation.start();
+        }
+      }).play();
+    });
+  };
+
+  // Clicking the idle mode it separates --> Should be changed to sensor mechanism
+  stage.on('click tap', () => {
+    if (state === 'idle') separate();
+  });
+
+  // Animates the groups from anywhere to the idle mode
+  const returnToIdle = () => {
+    if (state !== 'separated') return;
+    state = 'idle';
+
+    waveAnimation.stop();
+
+    closeGreen();
+    closePink();
+    closeYellow();
+
+    setTimeout(() => {
+      groups.forEach(({ konvaGroup }) => {
+        new Konva.Tween({
+          node: konvaGroup,
+          duration: 0.6,
+          x: 0,
+          y: 0,
+          onFinish: () => {
+            layer.batchDraw();
+            waveAnimation.start();
+          }
+        }).play();
+      });
+    }, 300);   // Waits before animating them back to start
+  };
+
+  // Gesture with 3 fingers, still needs to be tried with a touch screen
+  container.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 3) {
+      e.preventDefault();
+      returnToIdle();
+    }
+  }, { passive: false });
+
+  // Just so i can see if the function works
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') returnToIdle();
+  });
   
-  layer.draw();
+  layer.batchDraw();
   return { stage, layer };
 }
 
@@ -142,11 +228,15 @@ function createOctagonGroup (
     color: string,
     projects: Project[],
     connections: number[],
-    outerSides: number[][]
+    outerSides: number[][],
+    glowSides: number[][],
+    labelText: string,
+    angleOffset: number,
+    flipArc: boolean,
   },
-  getState: () => 'idle' | 'separated'
-){
-  const { startX, startY, radius, color, projects, connections, outerSides } = config;
+  getState: () => 'idle' | 'separated',
+): { buildClosed: () => void, getIsOpen: () => boolean } {
+  const { startX, startY, radius, color, projects, connections, outerSides, glowSides, labelText, angleOffset, flipArc } = config;
   const apothem = radius * Math.cos(Math.PI / 8);   // Distance from the center to the middle of a side (an edge)
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
@@ -165,11 +255,13 @@ function createOctagonGroup (
   }
 
   let groupShapes: Konva.Node[] = [];   // All the shapes in the screen so they can be destroyed by change of state
+  let isOpen = false;
 
   // Closed state: Destroys everything in the opened state and creates the starting octagons and closed triangles
   const buildClosed = () => {
     groupShapes.forEach(s => s.destroy());
     groupShapes = [];
+    isOpen = false;
 
     const octagons = positions.map(pos => {
       const octagon = createOctagon(pos.x, pos.y, radius, color, konvaGroup);
@@ -187,12 +279,29 @@ function createOctagonGroup (
     octagons.forEach(octagon => octagon.on('click tap', openAll));
     closedTriangles.forEach(triangles => triangles.on('click tap', openAll));
 
-    layer.draw();
+    // Label for the funding groups
+    const octagonCenterX = positions.reduce((sum, p) => sum + p.x, 0) / positions.length;
+    const octagonCenterY = Math.max(...positions.map(p => p.y)) - (labelText === 'INDIVIDUAL' ? 150 : -20);
+
+    const labelNodes = createCurvedLabel(
+      labelText,
+      octagonCenterX,
+      octagonCenterY,
+      radius, 
+      color,
+      angleOffset, 
+      flipArc, 
+      konvaGroup
+    );
+    groupShapes.push(...labelNodes);
+
+    layer.batchDraw();
   };
 
   // Opened state: Destroys everything in the closed state and adds the inner and outer triangles
   const openAll = () => {
     if (getState() !== 'separated') return;   // If the state is idle then it won't open
+    isOpen = true;
 
     groupShapes.forEach(s => s.destroy());
     groupShapes = [];
@@ -213,6 +322,75 @@ function createOctagonGroup (
       const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects);
       const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects);
       groupShapes.push(...inner, ...outer);
+    });
+
+    // Glow mechanism
+    const perimeterSegments: [number, number, number, number][] = [];
+
+    positions.forEach((pos, i) => {
+      // First we calculate the outer triangles perimeter
+      const vertices = getOctagonVertices(pos.x, pos.y, radius);
+      const height = radius;
+
+      outerSides[i].forEach(side => {
+        const current = vertices[side];
+        const next = vertices[(side + 1) % 8];
+
+        // Recompute the tip exactly as createOuterTriangles does
+        const mx = (current.x + next.x) / 2;
+        const my = (current.y + next.y) / 2;
+        const dx = mx - pos.x;
+        const dy = my - pos.y;
+        const len = Math.hypot(dx, dy);
+        const ux = dx / len;
+        const uy = dy / len;
+        const tip = {
+          x: mx + ux * height,
+          y: my + uy * height
+        };
+
+        perimeterSegments.push([current.x, current.y, tip.x, tip.y]);
+        perimeterSegments.push([next.x, next.y, tip.x, tip.y]);
+      });
+
+      // Then we put the glow on the sides that have no connections and no outer triangles
+      glowSides[i].forEach(side => {
+        const current = vertices[side];
+        const next = vertices[(side + 1) % 8];
+
+        const glowLine = new Konva.Line({
+          points: [current.x, current.y, next.x, next.y],
+          stroke: color,
+          strokeWidth: 15,
+          lineCap: 'round',
+          opacity: 0.3,
+          shadowColor: color,
+          shadowBlur: 50,
+          shadowOpacity: 1,
+          shadowEnabled: true,
+        });
+        glowLine.cache();
+        konvaGroup.add(glowLine);
+        groupShapes.push(glowLine);
+      });
+    });
+
+    // Add the glow to the outer triangles
+    perimeterSegments.forEach(([x1, y1, x2, y2]) => {
+      const glowLine = new Konva.Line({
+        points: [x1, y1, x2, y2],
+        stroke: color,
+        strokeWidth: 15,
+        lineCap: 'round',
+        opacity: 0.3,
+        shadowColor: color,
+        shadowBlur: 50,
+        shadowOpacity: 1,
+        shadowEnabled: true,
+      });
+      glowLine.cache();
+      konvaGroup.add(glowLine);
+      groupShapes.push(glowLine);
     });
 
     const stage = layer.getStage();
@@ -236,10 +414,11 @@ function createOctagonGroup (
     };
     stage.on('click tap', onStageClick);
     
-    layer.draw();
+    layer.batchDraw();
   };
 
   buildClosed();   // Default is closed
+  return { buildClosed, getIsOpen: () => isOpen };
 }
 
 function createOctagon (x: number, y: number, radius: number, color: string, container: Konva.Container) {
@@ -675,4 +854,51 @@ function preloadProjectImages(projects: Project[]) {
       }); 
     }
   });
+}
+
+function createCurvedLabel(
+  text: string, 
+  centerX: number, 
+  centerY: number, 
+  radius: number, 
+  color: string, 
+  angleOffset: number,   // Determines position around octagon
+  flipArc: boolean,
+  container: Konva.Container
+): Konva.Node[] {
+
+  const result: Konva.Node[] = [];
+  const chars = flipArc ? text.split('').reverse() : text.split('');
+  const angleStep = text === 'INDIVIDUAL' ? 0.15 : 0.25;   // Space between the chars
+  const arcRadiusMultiplier = text === 'INDIVIDUAL' ? 2.5 : 1.5
+  const arcRadius = radius * arcRadiusMultiplier;   // How far the letters are from the octagon group
+  const startAngle = angleOffset - ((chars.length - 1) * angleStep) / 2;
+
+  // Each character gets it's own angle and position
+  chars.forEach((char, i) => {
+    const angle = startAngle + i * angleStep;
+    const x = centerX + arcRadius * Math.cos(angle);
+    const y = centerY + arcRadius * Math.sin(angle);
+    const rotation = flipArc ? (angle * 180) / Math.PI - 90 : (angle * 180) / Math.PI + 90;
+
+    const label = new Konva.Text({
+      x,
+      y,
+      text: char,
+      fontSize: 50,
+      fontFamily: 'Arial Black, sans-serif',
+      fontStyle: 'bold',
+      fill: color,
+      rotation,
+      offsetY: 25
+    });
+
+    const charWidth = label.width();
+    label.offsetX(charWidth/2);
+
+    container.add(label);
+    result.push(label);
+  });
+
+  return result;
 }
