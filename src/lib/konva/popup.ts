@@ -1,6 +1,9 @@
 import profileIcon from '$lib/assets/profile icon.png';
 import Konva from 'konva';
 import { createBadge, type BadgeType } from './badge';
+//import { createBadge } from './badge';
+import { createTechBadges, normalizeType, type Badge_2_Type } from './badge_2';
+//import { type Badge_2_Type } from './badge_2';
 import { createScrollableText } from './scrollableText';
 
 const popups: Konva.Group[] = [];
@@ -12,6 +15,7 @@ export type PopupData = {
     description: string;
     imageUrl: string;
     badgeType: BadgeType;
+    badge_2_Type: Badge_2_Type[];
     profile: string;
 }
 
@@ -44,8 +48,8 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     });
 
     const rect = new Konva.Rect({
-        width: 300,
-        height: 240,
+        width: 450,
+        height: 300,
         fill: 'white',
         stroke: 'black',
         strokeWidth: 1,
@@ -54,12 +58,12 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         shadowOpacity: 0.2
     });
 
-    const fontSize = getFontSize(data?.title ?? "No title", 280, 35, 15);
+    const fontSize = getFontSize(data?.title ?? "No title", 428, 35, 18);
 
     const title = new Konva.Text({
-        x: 9,
-        y: 7,
-        width: 280,
+        x: 13,
+        y: 9,
+        width: 420,
         text: data?.title ?? "No title",
         fontSize: fontSize,
         fill: 'black',
@@ -71,7 +75,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     profileImg.onload = () => {
         const profile = new Konva.Image({
             x: 5,
-            y: 64,
+            y: 69,
             width: 15,
             height: 15,
             image: profileImg,
@@ -83,10 +87,10 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
 
     const profile = new Konva.Text({
         x: 27,
-        y: 66,
-        width: 265,
+        y: 69,
+        width: 300,
         text: data?.profile ?? "Unknown members",
-        fontSize: 10,
+        fontSize: 12,
         fill: 'black',
         align: 'left',
         wrap: 'word',
@@ -107,10 +111,10 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     const img = new Image();
     img.onload = () => {
         imageNode = new Konva.Image({
-            x: 160,
-            y: 85,
-            width: 135,
-            height: 135,
+            x: 240,
+            y: 96,
+            width: 190,
+            height: 190,
             image: img,
         });
         group.add(imageNode);
@@ -151,8 +155,9 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     group.add(title);
     group.add(profile);
 
-    createBadge(group, layer, data?.badgeType ?? "individual", 8, 42);
-    createScrollableText(group, layer, data?.description ?? "No description", 5, profile.height() + 80, 150, 140);
+    createBadge(group, layer, data?.badgeType ?? "individual", 8, 45);
+    createTechBadges(group, layer, data?.badge_2_Type ?? ["Other"], 82, 45);
+    createScrollableText(group, layer, data?.description ?? "No description", 4, profile.height() + 80, 210, 190);
     if (imageNode) group.add(imageNode);
     group.add(closeCircle);
     group.add(closeBtn);
