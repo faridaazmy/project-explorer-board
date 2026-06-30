@@ -1,7 +1,6 @@
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
-import type { Badge_2_Type } from './badge_2';
 import { normalizeType } from './badge_2';
 import { createPopup } from './popup';
 
@@ -203,12 +202,24 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     }, 300);   // Waits before animating them back to start
   };
 
+  let previousTouchCount = 0;
   // Gesture with 3 fingers, still needs to be tried with a touch screen
   container.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 3) {
-      e.preventDefault();
+    if (e.touches.length > previousTouchCount) {
+      previousTouchCount = e.touches.length
+    }
+    e.preventDefault();
+  }, { passive: false });
+  
+  container.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+  }, { passive: false });
+
+  container.addEventListener('touchend', (e) => {
+    if (previousTouchCount === 3) {
       returnToIdle();
     }
+    if (e.touches.length === 0) previousTouchCount = 0;
   }, { passive: false });
 
   // Just so i can see if the function works

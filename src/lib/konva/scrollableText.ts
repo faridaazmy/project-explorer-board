@@ -41,12 +41,14 @@ export function createScrollableText(
     textGroup.on('touchstart', (e) => {
         if (e.evt.touches.length === 2) {
             lastTouchY = (e.evt.touches[0].clientY + e.evt.touches[1].clientY) / 2;
+            group.draggable(false);
         }
     });
 
     textGroup.on('touchmove', (e) => {
         if (e.evt.touches.length !== 2) return;
         e.evt.preventDefault();
+        group.draggable(false);
 
         const currentY = (e.evt.touches[0].clientY + e.evt.touches[1].clientY) / 2;
         const delta = lastTouchY !== null ? lastTouchY - currentY : 0;
@@ -59,7 +61,10 @@ export function createScrollableText(
         layer.draw();
     });
 
-    textGroup.on('touchend', () => {
+    textGroup.on('touchend', (e) => {
         lastTouchY = null;
+        if (e.evt.touches.length === 0) {
+            group.draggable(true);
+        }
     });
 }
