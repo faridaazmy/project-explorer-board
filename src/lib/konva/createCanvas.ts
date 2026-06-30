@@ -18,25 +18,26 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   stage.add(layer);
 
   const title = new Konva.Text({
-    x: 0, 
+    x: 15, 
     y: 15,
     width: stage.width(), 
     text: 'Research Projects',
     fontSize: 50, 
-    fontFamily: 'Calibri', 
-    fill: 'blue',
-    align: 'center'
+    font: 'Arial Black, sans-serif',
+    fontStyle: 'bold', 
+    fill: 'black',
+    align: 'left'
   });
 
   const subtitle = new Konva.Text({
-    x: 0,
+    x: 15,
     y: 70,
     width: stage.width(), 
     text: 'An overview of the research projects of the Interactive Media Lab Dresden',
     fontSize: 30,
-    fontFamily: 'Calibri',
-    fill: 'blue',
-    align:'center'
+    font: 'Arial Black, sans-serif',
+    fill: 'black',
+    align:'left'
   });
 
 
@@ -942,7 +943,7 @@ function createCurvedLabel(
       fontFamily: 'Arial Black, sans-serif',
       fontStyle: 'bold',
       fill: color,
-      rotation,
+      rotation, 
       offsetY: 25
     });
 
