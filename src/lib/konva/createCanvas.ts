@@ -5,6 +5,7 @@ import { createPopup } from './popup';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
+
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
     container,
@@ -14,6 +15,32 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 
   const layer = new Konva.Layer();
   stage.add(layer);
+
+  const title = new Konva.Text({
+    x: 0, 
+    y: 15,
+    width: stage.width(), 
+    text: 'Research Projects',
+    fontSize: 50, 
+    fontFamily: 'Calibri', 
+    fill: 'blue',
+    align: 'center'
+  });
+
+  const subtitle = new Konva.Text({
+    x: 0,
+    y: 70,
+    width: stage.width(), 
+    text: 'An overview of the research projects of the Interactive Media Lab Dresden',
+    fontSize: 30,
+    fontFamily: 'Calibri',
+    fill: 'blue',
+    align:'center'
+  });
+
+
+  layer.add(title);
+  layer.add(subtitle);
 
   // Spliting projects by project type 
   const fundedProjects = projects.filter(project => project.project_type === 'funded');
@@ -495,8 +522,12 @@ function createInnerTriangles (
     if(project) {
       const layer = container.getLayer();
       if (!layer) continue;
+
       const nodes = addImageToTriangle(container, layer, project, trianglePoints);
       result.push(...nodes);
+
+      const topicNodes = createTopicCornerTriangles(container, trianglePoints, project);
+      result.push(...topicNodes);
     }
 
     triangle.on('click tap', (e) => {
@@ -625,6 +656,9 @@ function createOuterTriangles(
       if (!layer) continue;
       const nodes = addImageToTriangle(container, layer, project, trianglePoints);
       result.push(...nodes);
+
+      const topicNodes = createTopicCornerTriangles(container, trianglePoints, project);
+      result.push(...topicNodes);
     }
   }
   return result;
@@ -898,6 +932,85 @@ function createCurvedLabel(
 
     container.add(label);
     result.push(label);
+  });
+
+  return result;
+}
+
+const topicStyles = {
+  AR: { label: 'AR', fill: "#46adf5", stroke: '#463ef5'},
+  VR: { label: 'VR', fill: "#d27fff", stroke: '#60007f'},
+  PHYS_COMP : { label: 'Physical Computing', fill: "#22b573", stroke: '#006a50'},
+  AI: { label: 'AI', fill: "#ff9e28", stroke: '#b77500'},
+  Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004'},
+
+}
+
+type TopicKey = keyof typeof topicStyles;
+
+function getProjectTopicKeys(project: Project): TopicKey[] {
+  const technologies = project.gen_technologies?.split(',') ?? [];
+
+  if (technologies.length === 0) {
+    return ['Other'];
+  }
+
+  const topics: TopicKey[] = [];
+
+  if (technologies.includes('AR')) topics.push('AR');
+  if (technologies.includes('VR')) topics.push('VR');
+  if (technologies.includes('PHYS_COMP')) topics.push('PHYS_COMP');
+  if (technologies.includes('AI')) topics.push('AI');
+
+  return topics;
+  
+}
+
+function createTopicCornerTriangles(container: Konva.Container, points: number[], project: Project): Konva.Node[] {
+  const topics = getProjectTopicKeys(project).slice(0,3);
+  const result: Konva.Node[] = [];
+
+  const corners = [
+    { x: points[0], y: points[1] },   // Corner 1
+    { x: points[2], y: points[3] },   // Corner 2
+    { x: points[4], y: points[5] }    // Corner 3
+  ];
+
+  const size = 42;
+
+  topics.forEach((topic, index) => {
+    const corner = corners[index];
+    const style = topicStyles[topic];
+
+    const otherCornerA = corners[(index + 1) % 3];
+    const otherCornerB = corners[(index + 2) % 3];
+
+    const distanceToA = Math.hypot(otherCornerA.x - corner.x, otherCornerA.y - corner.y);
+    const distanceToB = Math.hypot(otherCornerB.x - corner.x, otherCornerB.y - corner.y);
+
+    const pointA = {
+      x: corner.x + (otherCornerA.x - corner.x) * (size /distanceToA),
+      y: corner.y + (otherCornerA.y - corner.y) * (size /distanceToA)
+    };
+    
+    const pointB = {
+      x: corner.x + (otherCornerB.x - corner.x) * (size /distanceToB),
+      y: corner.y + (otherCornerB.y - corner.y) * (size /distanceToB)
+    };
+
+    const marker = new Konva.Line({
+      points: [corner.x, corner.y, pointA.x, pointA.y, pointB.x, pointB.y],
+      closed: true,
+      fill: style.fill,
+      stroke: style.stroke,
+      strokeWidth: 2,
+      opacity: 0.75,
+      listening: false
+    });
+
+    container.add(marker);
+    result.push(marker);
+  
   });
 
   return result;
