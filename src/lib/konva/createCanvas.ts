@@ -1,6 +1,8 @@
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
+import type { Badge_2_Type } from './badge_2';
+import { normalizeType } from './badge_2';
 import { createPopup } from './popup';
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -18,7 +20,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   // Spliting projects by project type 
   const fundedProjects = projects.filter(project => project.project_type === 'funded');
   const individualProjects = projects.filter(project => project.project_type === 'individual');
-  const phdProjects = projects.filter(project => project.project_type === 'phd'); 
+  const phdProjects = projects.filter(project => project.project_type === 'phd');
   preloadProjectImages(projects);
 
   let state: 'idle' | 'separated' = 'idle';
@@ -29,7 +31,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
   // Start of green in the idle mode (not the same as separated)
-  const greenStart = { x: 520, y: 340}
+  const greenStart = { x: 520, y: 340 }
   const greenConnections = [1, 0, 7];
 
   // Green's last octagon position
@@ -52,8 +54,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   const separatedPositions = {
-    green:  { x: 300,  y: 300 },
-    pink:   { x: 1300, y: 250 },
+    green: { x: 300, y: 300 },
+    pink: { x: 1300, y: 250 },
     yellow: { x: 1600, y: 650 }
   };
 
@@ -218,9 +220,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   return { stage, layer };
 }
 
-function createOctagonGroup (
+function createOctagonGroup(
   konvaGroup: Konva.Group,
-  layer: Konva.Layer, 
+  layer: Konva.Layer,
   config: {
     startX: number,
     startY: number,
@@ -307,7 +309,7 @@ function createOctagonGroup (
     groupShapes = [];
 
     const slotsPerOctagon = outerSides.map(sides => 8 + sides.length);   // 8 inner triangles and one more for each connection the octagon has
-    
+
     let projectIndex = 0;
     positions.forEach((pos, i) => {
       const vertices = getOctagonVertices(pos.x, pos.y, radius);
@@ -396,9 +398,9 @@ function createOctagonGroup (
     const stage = layer.getStage();
     const onStageClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       if (e.target !== stage) return;   // Target is whatever is clicked, if something other than white space is clicked, it does nothing
-      
+
       const pointer = stage.getPointerPosition()!;
-      
+
       // Check if click is near any octagon in this group
       const nearThisGroup = positions.some(pos => {
         const screenX = pos.x + konvaGroup.x();
@@ -421,7 +423,7 @@ function createOctagonGroup (
   return { buildClosed, getIsOpen: () => isOpen };
 }
 
-function createOctagon (x: number, y: number, radius: number, color: string, container: Konva.Container) {
+function createOctagon(x: number, y: number, radius: number, color: string, container: Konva.Container) {
   const octagon = new Konva.RegularPolygon({
     x,
     y,
@@ -436,7 +438,7 @@ function createOctagon (x: number, y: number, radius: number, color: string, con
   return octagon;
 }
 
-function createInnerTriangles (
+function createInnerTriangles(
   centerX: number,
   centerY: number,
   vertices: { x: number; y: number }[],
@@ -460,8 +462,8 @@ function createInnerTriangles (
     if (textRotation > 90 || textRotation < -90) {
       textRotation += 180;
     }
-    
-    const trianglePoints = [centerX, centerY,current.x, current.y,next.x, next.y];
+
+    const trianglePoints = [centerX, centerY, current.x, current.y, next.x, next.y];
 
     const triangle = new Konva.Line({
       points: trianglePoints,
@@ -492,7 +494,7 @@ function createInnerTriangles (
       result.push(label);
     }*/
 
-    if(project) {
+    if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
       const nodes = addImageToTriangle(container, layer, project, trianglePoints);
@@ -502,7 +504,7 @@ function createInnerTriangles (
     triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
-      
+
       console.log(pointer);
       if (!pointer) return;
 
@@ -514,6 +516,9 @@ function createInnerTriangles (
         description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",  // Database doesn't have a column with a description
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
+        badge_2_Type: (project?.gen_technologies ?? 'Other')
+          .split(',')
+          .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
       });
     });
@@ -570,7 +575,7 @@ function createOuterTriangles(
     if (textRotation > 90 || textRotation < -90) {
       textRotation += 180;
     }
-    
+
     const trianglePoints = [current.x, current.y, next.x, next.y, tip.x, tip.y];
     const triangle = new Konva.Line({
       points: trianglePoints,
@@ -598,6 +603,9 @@ function createOuterTriangles(
         description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",
         imageUrl: project?.teaser_image ?? "",
         badgeType: project?.project_type as BadgeType ?? "individual",
+        badge_2_Type: (project?.gen_technologies ?? 'Other')
+          .split(',')
+          .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
       });
     });
@@ -620,7 +628,7 @@ function createOuterTriangles(
       result.push(label);
     }*/
 
-    if(project) {
+    if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
       const nodes = addImageToTriangle(container, layer, project, trianglePoints);
@@ -648,7 +656,7 @@ function getOctagonVertices(centerX: number, centerY: number, radius: number) {
 }
 
 // Using practically the same createOuterTriangles() because i need the same triangles but outside
-function createClosedTriangles (
+function createClosedTriangles(
   centerX: number,
   centerY: number,
   vertices: { x: number; y: number }[],
@@ -656,7 +664,7 @@ function createClosedTriangles (
   container: Konva.Container,
   radius: number,
   sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7]
-){
+) {
   const result: Konva.Line[] = [];
   const height = radius * 0.7;
 
@@ -719,7 +727,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
   return new Promise((resolve, reject) => {
     const image = new Image();
-  
+
     image.onload = () => {
       imageCache.set(src, image);
       resolve(image);
@@ -741,12 +749,12 @@ function crop(image: HTMLImageElement, targetWidth: number, targetHeight: number
     cropWidth = image.height * targetRatio;
   } else {
     cropHeight = image.width / targetRatio;
-  } 
+  }
 
-  const cropX = (image.width - cropWidth) *focusX;
+  const cropX = (image.width - cropWidth) * focusX;
   const cropY = (image.height - cropHeight) * focusY;
 
-  return{
+  return {
     x: cropX,
     y: cropY,
     width: cropWidth,
@@ -851,7 +859,7 @@ function preloadProjectImages(projects: Project[]) {
     if (project.teaser_image) {
       loadImage(project.teaser_image).catch(() => {
         console.warn(`Failed to load image for project ${project.title}`);
-      }); 
+      });
     }
   });
 }
