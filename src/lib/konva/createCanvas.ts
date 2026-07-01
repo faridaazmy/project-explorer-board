@@ -18,7 +18,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   stage.add(layer);
 
   const title = new Konva.Text({
-    x: 15, 
+    x: 20, 
     y: 15,
     width: stage.width(), 
     text: 'Research Projects',
@@ -30,7 +30,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   });
 
   const subtitle = new Konva.Text({
-    x: 15,
+    x: 20,
     y: 70,
     width: stage.width(), 
     text: 'An overview of the research projects of the Interactive Media Lab Dresden',
@@ -134,6 +134,13 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     labelText: 'INDIVIDUAL',
     angleOffset: (2 * Math.PI) / 3,
     flipArc: true, 
+    legendItems: [
+      { topic: 'AR', octagonIndex: 0, side: 5 },
+      { topic: 'VR', octagonIndex: 1, side: 6 },
+      { topic: 'PHYS_COMP', octagonIndex: 2, side: 7 },
+      { topic: 'AI', octagonIndex: 3, side: 0 },
+      { topic: 'Other', octagonIndex: 1, side: 1 }
+    ],
   }, () => state);
 
   const { buildClosed: closePink, getIsOpen: pinkIsOpen } = createOctagonGroup(pinkKonvaGroup, layer, {
@@ -152,6 +159,13 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     labelText: 'FUNDED',
     angleOffset: (3 * Math.PI) / 2,
     flipArc: false,
+    legendItems: [
+      { topic: 'AR', octagonIndex: 0, side: 6 },
+      { topic: 'VR', octagonIndex: 0, side: 4 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5 },
+      { topic: 'AI', octagonIndex: 0, side: 7 },
+      { topic: 'Other', octagonIndex: 0, side: 3 }
+    ],
   }, () => state);
 
   const { buildClosed: closeYellow, getIsOpen: yellowIsOpen } = createOctagonGroup(yellowKonvaGroup, layer, {
@@ -170,6 +184,13 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     labelText: 'PHD',
     angleOffset: 5,
     flipArc: false,
+    legendItems: [
+      { topic: 'AR', octagonIndex: 0, side: 6 },
+      { topic: 'VR', octagonIndex: 0, side: 4 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5 },
+      { topic: 'AI', octagonIndex: 0, side: 7 },
+      { topic: 'Other', octagonIndex: 0, side: 3 }
+    ],
   }, () => state);
 
   const groups = [
@@ -274,10 +295,11 @@ function createOctagonGroup(
     labelText: string,
     angleOffset: number,
     flipArc: boolean,
+    legendItems: LegendItem[],
   },
   getState: () => 'idle' | 'separated',
 ): { buildClosed: () => void, getIsOpen: () => boolean } {
-  const { startX, startY, radius, color, projects, connections, outerSides, glowSides, labelText, angleOffset, flipArc } = config;
+  const { startX, startY, radius, color, projects, connections, outerSides, glowSides, labelText, angleOffset, flipArc, legendItems } = config;
   const apothem = radius * Math.cos(Math.PI / 8);   // Distance from the center to the middle of a side (an edge)
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
@@ -364,6 +386,17 @@ function createOctagonGroup(
       const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects);
       groupShapes.push(...inner, ...outer);
     });
+
+    //legend 
+    const legendNodes = createTopicLegend(
+      konvaGroup,
+      positions,
+      outerSides,
+      radius,
+      legendItems
+    );
+
+    groupShapes.push(...legendNodes);
 
     // Glow mechanism
     const perimeterSegments: [number, number, number, number][] = [];
@@ -965,15 +998,16 @@ const topicStyles = {
   Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004'},
 
 }
-
 type TopicKey = keyof typeof topicStyles;
+
+type LegendItem = {
+  topic: TopicKey;
+  octagonIndex: number;
+  side: number;
+}
 
 function getProjectTopicKeys(project: Project): TopicKey[] {
   const technologies = project.gen_technologies?.split(',') ?? [];
-
-  if (technologies.length === 0) {
-    return ['Other'];
-  }
 
   const topics: TopicKey[] = [];
 
@@ -982,7 +1016,7 @@ function getProjectTopicKeys(project: Project): TopicKey[] {
   if (technologies.includes('PHYS_COMP')) topics.push('PHYS_COMP');
   if (technologies.includes('AI')) topics.push('AI');
 
-  return topics;
+  return topics.length > 0 ? topics : ['Other'];   // If no topics are found, return 'Other'
   
 }
 
@@ -1023,7 +1057,7 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
       closed: true,
       fill: style.fill,
       stroke: style.stroke,
-      strokeWidth: 2,
+      strokeWidth: 1.5,
       opacity: 0.75,
       listening: false
     });
@@ -1031,6 +1065,72 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
     container.add(marker);
     result.push(marker);
   
+  });
+
+  return result;
+}
+
+function createTopicLegend(container: Konva.Container, positions: {x: number, y: number} [], outerSides: number[][], radius: number, items: {topic: TopicKey; octagonIndex: number; side: number}[]): Konva.Node[] {
+  const result: Konva.Node[] = [];
+  
+
+  items.forEach(({ topic, octagonIndex, side }) => {
+    const pos = positions[octagonIndex];
+    if (!pos) return;
+
+    if(!outerSides[octagonIndex].includes(side)) return;
+    const vertices = getOctagonVertices(pos.x, pos.y, radius);
+
+    const current = vertices[side];
+    const next = vertices[(side + 1) % vertices.length];
+
+    const mx = (current.x + next.x) / 2;
+    const my = (current.y + next.y) / 2;
+
+    const dx = mx - pos.x;
+    const dy = my - pos.y;
+    const len = Math.hypot(dx, dy);
+
+    const ux = dx / len;
+    const uy = dy / len;
+
+    const tip = {
+      x: mx + ux * radius,
+      y: my + uy * radius
+    };
+
+    const style = topicStyles[topic];
+
+    const triangleCenterX = (current.x + next.x + tip.x) / 3;
+    const triangleCenterY = (current.y + next.y + tip.y) / 3;
+
+    const legendX = triangleCenterX + ux * 100;   // Moves the legend a bit away from the triangle
+    const legendY = triangleCenterY + uy * 100;  
+
+
+    
+    //Legend circle and text 
+    const circle = new Konva.Circle({
+      x: legendX,
+      y: legendY,
+      radius: 10,
+      fill: style.fill,
+      stroke: style.stroke,
+      strokeWidth: 2,
+    });
+
+    const text = new Konva.Text({
+      x: legendX + 15,
+      y: legendY - 10,
+      text: style.label,
+      fontSize: 14,
+      fontFamily: 'Arial, sans-serif',
+      fill: 'black',
+      listening: false
+    });
+
+    container.add(circle,text);
+    result.push(circle, text);
   });
 
   return result;
