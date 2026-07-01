@@ -3,9 +3,9 @@ import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
 import { createPopup } from './popup';
+import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
 
 const imageCache = new Map<string, HTMLImageElement>();
-
 
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
@@ -39,7 +39,6 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     fill: 'black',
     align:'left'
   });
-
 
   layer.add(title);
   layer.add(subtitle);
@@ -128,7 +127,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     glowSides: [
       [],
       [4, 6],
-      [3],
+      [3, 5],
       [2, 4]
     ],
     labelText: 'INDIVIDUAL',
@@ -251,8 +250,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     }, 300);   // Waits before animating them back to start
   };
 
+  // Gesture with 3 fingers --> Idle Mode
   let previousTouchCount = 0;
-  // Gesture with 3 fingers, still needs to be tried with a touch screen
   container.addEventListener('touchstart', (e) => {
     if (e.touches.length > previousTouchCount) {
       previousTouchCount = e.touches.length
@@ -274,6 +273,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   // Just so i can see if the function works
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') returnToIdle();
+    if (e.shiftKey && !e.repeat) downloadEventLogAsCSV();
   });
   
   layer.batchDraw();
@@ -399,6 +399,11 @@ function createOctagonGroup(
     groupShapes.push(...legendNodes);
 
     // Glow mechanism
+    const glowGroup = new Konva.Group;
+    konvaGroup.add(glowGroup);
+    glowGroup.moveToBottom();   // So that the glow is below the shapes
+    groupShapes.push(glowGroup);
+
     const perimeterSegments: [number, number, number, number][] = [];
 
     positions.forEach((pos, i) => {
@@ -444,8 +449,7 @@ function createOctagonGroup(
           shadowEnabled: true,
         });
         glowLine.cache();
-        konvaGroup.add(glowLine);
-        groupShapes.push(glowLine);
+        glowGroup.add(glowLine);
       });
     });
 
@@ -463,8 +467,7 @@ function createOctagonGroup(
         shadowEnabled: true,
       });
       glowLine.cache();
-      konvaGroup.add(glowLine);
-      groupShapes.push(glowLine);
+      glowGroup.add(glowLine);
     });
 
     const stage = layer.getStage();
@@ -587,6 +590,8 @@ function createInnerTriangles(
       const layer = e.target.getLayer();
       if (!layer) return;
 
+      logProjectClick(project?.title ?? 'Unknown project');
+
       createPopup(pointer.x, pointer.y, layer, {
         title: project?.title ?? "No title",
         description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",  // Database doesn't have a column with a description
@@ -673,6 +678,8 @@ function createOuterTriangles(
 
       const layer = e.target.getLayer();
       if (!layer) return;
+
+      logProjectClick(project?.title ?? 'Unknown project');
 
       createPopup(pointer.x, pointer.y, layer, {
         title: project?.title ?? "No title",
