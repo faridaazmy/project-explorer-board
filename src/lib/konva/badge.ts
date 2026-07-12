@@ -26,7 +26,7 @@ export function createBadge(
         width,
         height,
         fill: colors.fill,
-        cornerRadius: height / 2,
+        //cornerRadius: height / 2,
         opacity: 0.8,
         stroke: 'black',
         strokeWidth: 0.5,

@@ -58,7 +58,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         shadowOpacity: 0.2
     });
 
-    const fontSize = getFontSize(data?.title ?? "No title", 428, 35, 18);
+    const fontSize = getFontSize(data?.title ?? "No title", 428, 28, 17);
 
     const title = new Konva.Text({
         x: 13,
@@ -71,31 +71,37 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
         wrap: 'word'
     });
 
-    const profileImg = new Image();
-    profileImg.onload = () => {
-        const profile = new Konva.Image({
-            x: 5,
-            y: 69,
-            width: 15,
-            height: 15,
-            image: profileImg,
-        });
-        group.add(profile);
-        layer.draw();
-    };
-    profileImg.src = profileIcon;
+    const rawProfile = (data?.profile ?? '').trim();
+    const hasProfile = rawProfile.length > 0 && !/^\?+$/.test(rawProfile);
 
-    const profile = new Konva.Text({
-        x: 27,
-        y: 69,
-        width: 300,
-        text: data?.profile ?? "Unknown members",
-        fontSize: 12,
-        fill: 'black',
-        align: 'left',
-        wrap: 'word',
-        // textDecoration: 'underline'
-    });
+    let profile: Konva.Text | null = null;
+
+    if (hasProfile) {
+        const profileImg = new Image();
+        profileImg.onload = () => {
+            const profileIconImg = new Konva.Image({
+                x: 5,
+                y: 66,
+                width: 15,
+                height: 15,
+                image: profileImg,
+            });
+            group.add(profileIconImg);
+            layer.draw();
+        };
+        profileImg.src = profileIcon;
+
+        profile = new Konva.Text({
+            x: 27,
+            y: 69,
+            width: 420,
+            text: rawProfile,
+            fontSize: 12,
+            fill: 'black',
+            align: 'left',
+            wrap: 'word',
+        });
+    }
 
     /*const description = new Konva.Text({
         x: 5,
@@ -109,18 +115,38 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
 
     let imageNode: Konva.Image | null = null;
     const img = new Image();
+
+
+    const TARGET_W = 190;
+    const TARGET_H = 190;
+    const dpr = window.devicePixelRatio || 1;
+
     img.onload = () => {
+        const scale = Math.max(TARGET_W / img.width, TARGET_H / img.height);
+        const cropWidth = TARGET_W / scale;
+        const cropHeight = TARGET_H / scale;
+        const cropX = (img.width - cropWidth) / 2;
+        const cropY = (img.height - cropHeight) / 2;
+
         imageNode = new Konva.Image({
             x: 240,
             y: 96,
-            width: 190,
-            height: 190,
+            width: TARGET_W,
+            height: TARGET_H,
             image: img,
+            crop: { x: cropX, y: cropY, width: cropWidth, height: cropHeight },
         });
+
         group.add(imageNode);
-        layer.draw();
+        layer.batchDraw();
     };
-    img.src = data?.imageUrl ?? "https://picsum.photos/150/150";
+
+    img.onerror = () => {
+        console.error('Popup image failed to load:', img.src);
+    };
+
+    const fallbackSize = Math.round(Math.max(TARGET_W, TARGET_H) * dpr);
+    img.src = data?.imageUrl ?? `https://picsum.photos/${fallbackSize}/${fallbackSize}`;
 
     const closeCircle = new Konva.Circle({
         x: 4.5,
@@ -153,11 +179,15 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
 
     group.add(rect);
     group.add(title);
-    group.add(profile);
+    if (profile) group.add(profile);
 
     createBadge(group, layer, data?.badgeType ?? "individual", 8, 45);
     createTechBadges(group, layer, data?.badge_2_Type ?? ["Other"], 82, 45);
-    createScrollableText(group, layer, data?.description ?? "No description", 4, profile.height() + 80, 210, 190);
+
+    // Adjust description's starting y depending on whether the profile row is shown
+    const descriptionY = hasProfile ? ((profile!.height()) + 80) : 69;
+    createScrollableText(group, layer, data?.description ?? "No description", 4, descriptionY, 210, 190);
+
     if (imageNode) group.add(imageNode);
     group.add(closeCircle);
     group.add(closeBtn);

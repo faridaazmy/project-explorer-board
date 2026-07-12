@@ -3,7 +3,9 @@ import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
+import { createInfoButton } from './Inf';
 import { createPopup } from './popup';
+
 
 const imageCache = new Map<string, HTMLImageElement>();
 const thumbnailCache = new Map<string, HTMLCanvasElement>();
@@ -19,30 +21,35 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   stage.add(layer);
 
   const title = new Konva.Text({
-    x: 20, 
-    y: 10,
-    width: stage.width(), 
+    x: 15,
+    y: 15,
+    width: stage.width(),
     text: 'Research Projects',
-    fontSize: 50, 
+    fontSize: 50,
     font: 'Arial Black, sans-serif',
-    fontStyle: 'bold', 
+    fontStyle: 'bold',
     fill: 'black',
     align: 'left'
   });
 
   const subtitle = new Konva.Text({
-    x: 20,
-    y: 60,
-    width: stage.width(), 
+    x: 15,
+    y: 70,
+    width: stage.width(),
     text: 'An overview of the research projects of the Interactive Media Lab Dresden',
     fontSize: 30,
     font: 'Arial Black, sans-serif',
     fill: 'black',
-    align:'left'
+    align: 'left'
   });
 
   layer.add(title);
   layer.add(subtitle);
+
+  createInfoButton(layer, stage, {
+    x: stage.width() - 50,
+    y: 50
+  });
 
   // Spliting projects by project type 
   const fundedProjects = projects.filter(project => project.project_type === 'funded');
@@ -212,7 +219,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
         x: separatedPos.x - idleStart.x,
         y: separatedPos.y - idleStart.y,
         onFinish: () => {
-          layer.batchDraw(); 
+          layer.batchDraw();
           waveAnimation.start();
         }
       }).play();
@@ -259,7 +266,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     }
     e.preventDefault();
   }, { passive: false });
-  
+
   container.addEventListener('touchmove', (e) => {
     e.preventDefault();
   }, { passive: false });
@@ -276,7 +283,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.key === 'Escape') returnToIdle();
     if (e.shiftKey && !e.repeat) downloadEventLogAsCSV();
   });
-  
+
   layer.batchDraw();
   return { stage, layer };
 }
@@ -352,10 +359,10 @@ function createOctagonGroup(
       labelText,
       octagonCenterX,
       octagonCenterY,
-      radius, 
+      radius,
       color,
-      angleOffset, 
-      flipArc, 
+      angleOffset,
+      flipArc,
       konvaGroup
     );
     groupShapes.push(...labelNodes);
@@ -499,7 +506,7 @@ function createOctagonGroup(
       }
     };
     stage.on('click tap', onStageClick);
-    
+
     layer.batchDraw();
 
     Promise.all(pendingImagePromises).then(() => {
@@ -617,6 +624,7 @@ function createInnerTriangles(
           .split(',')
           .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
+
       });
     });
   }
@@ -707,6 +715,7 @@ function createOuterTriangles(
           .split(',')
           .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
+
       });
     });
 
@@ -1002,11 +1011,11 @@ function preloadProjectImages(projects: Project[]) {
 }
 
 function createCurvedLabel(
-  text: string, 
-  centerX: number, 
-  centerY: number, 
-  radius: number, 
-  color: string, 
+  text: string,
+  centerX: number,
+  centerY: number,
+  radius: number,
+  color: string,
   angleOffset: number,   // Determines position around octagon
   flipArc: boolean,
   container: Konva.Container
@@ -1034,12 +1043,12 @@ function createCurvedLabel(
       fontFamily: 'Arial Black, sans-serif',
       fontStyle: 'bold',
       fill: color,
-      rotation, 
+      rotation,
       offsetY: 25
     });
 
     const charWidth = label.width();
-    label.offsetX(charWidth/2);
+    label.offsetX(charWidth / 2);
 
     container.add(label);
     result.push(label);
@@ -1049,11 +1058,11 @@ function createCurvedLabel(
 }
 
 const topicStyles = {
-  AR: { label: 'AR', fill: "#46adf5", stroke: '#463ef5'},
-  VR: { label: 'VR', fill: "#d27fff", stroke: '#60007f'},
-  PHYS_COMP : { label: 'Physical Computing', fill: "#22b573", stroke: '#006a50'},
-  AI: { label: 'AI', fill: "#ff9e28", stroke: '#b77500'},
-  Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004'},
+  AR: { label: 'AR', fill: "#46adf5", stroke: '#463ef5' },
+  VR: { label: 'VR', fill: "#d27fff", stroke: '#60007f' },
+  PHYS_COMP: { label: 'Physical Computing', fill: "#22b573", stroke: '#006a50' },
+  AI: { label: 'AI', fill: "#ff9e28", stroke: '#b77500' },
+  Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004' },
 
 }
 type TopicKey = keyof typeof topicStyles;
@@ -1080,7 +1089,7 @@ function getProjectTopicKeys(project: Project): TopicKey[] {
 }
 
 function createTopicCornerTriangles(container: Konva.Container, points: number[], project: Project): Konva.Node[] {
-  const topics = getProjectTopicKeys(project).slice(0,3);
+  const topics = getProjectTopicKeys(project).slice(0, 3);
   const result: Konva.Node[] = [];
 
   const corners = [
@@ -1102,13 +1111,13 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
     const distanceToB = Math.hypot(otherCornerB.x - corner.x, otherCornerB.y - corner.y);
 
     const pointA = {
-      x: corner.x + (otherCornerA.x - corner.x) * (size /distanceToA),
-      y: corner.y + (otherCornerA.y - corner.y) * (size /distanceToA)
+      x: corner.x + (otherCornerA.x - corner.x) * (size / distanceToA),
+      y: corner.y + (otherCornerA.y - corner.y) * (size / distanceToA)
     };
-    
+
     const pointB = {
-      x: corner.x + (otherCornerB.x - corner.x) * (size /distanceToB),
-      y: corner.y + (otherCornerB.y - corner.y) * (size /distanceToB)
+      x: corner.x + (otherCornerB.x - corner.x) * (size / distanceToB),
+      y: corner.y + (otherCornerB.y - corner.y) * (size / distanceToB)
     };
 
     const marker = new Konva.Line({
@@ -1123,7 +1132,7 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
 
     container.add(marker);
     result.push(marker);
-  
+
   });
 
   return result;
