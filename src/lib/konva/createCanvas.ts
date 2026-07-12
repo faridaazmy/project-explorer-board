@@ -1,11 +1,12 @@
+import { downloadEventLogAsCSV, logProjectClick } from '$lib/data/eventLog';
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
 import { createPopup } from './popup';
-import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
 
 const imageCache = new Map<string, HTMLImageElement>();
+const thumbnailCache = new Map<string, HTMLCanvasElement>();
 
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
@@ -19,7 +20,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 
   const title = new Konva.Text({
     x: 20, 
-    y: 15,
+    y: 10,
     width: stage.width(), 
     text: 'Research Projects',
     fontSize: 50, 
@@ -31,7 +32,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 
   const subtitle = new Konva.Text({
     x: 20,
-    y: 70,
+    y: 60,
     width: stage.width(), 
     text: 'An overview of the research projects of the Interactive Media Lab Dresden',
     fontSize: 30,
@@ -80,9 +81,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   const separatedPositions = {
-    green: { x: 300, y: 300 },
-    pink: { x: 1300, y: 250 },
-    yellow: { x: 1600, y: 650 }
+    green: { x: 300, y: 360 },
+    pink: { x: 1300, y: 280 },
+    yellow: { x: 1600, y: 700 }
   };
 
   const greenKonvaGroup = new Konva.Group();
@@ -135,8 +136,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     flipArc: true, 
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 5 },
-      { topic: 'VR', octagonIndex: 1, side: 6 },
-      { topic: 'PHYS_COMP', octagonIndex: 2, side: 7 },
+      { topic: 'VR', octagonIndex: 1, side: 3 },
+      { topic: 'PHYS_COMP', octagonIndex: 2, side: 1 },
       { topic: 'AI', octagonIndex: 3, side: 0 },
       { topic: 'Other', octagonIndex: 1, side: 1 }
     ],
@@ -322,6 +323,7 @@ function createOctagonGroup(
 
   // Closed state: Destroys everything in the opened state and creates the starting octagons and closed triangles
   const buildClosed = () => {
+    konvaGroup.clearCache();
     groupShapes.forEach(s => s.destroy());
     groupShapes = [];
     isOpen = false;
@@ -359,6 +361,7 @@ function createOctagonGroup(
     groupShapes.push(...labelNodes);
 
     layer.batchDraw();
+    konvaGroup.cache();  
   };
 
   // Opened state: Destroys everything in the closed state and adds the inner and outer triangles
@@ -366,8 +369,11 @@ function createOctagonGroup(
     if (getState() !== 'separated') return;   // If the state is idle then it won't open
     isOpen = true;
 
+    konvaGroup.clearCache();
     groupShapes.forEach(s => s.destroy());
     groupShapes = [];
+
+    const pendingImagePromises: Promise<void>[] = [];   // To track when all images are loaded
 
     const slotsPerOctagon = outerSides.map(sides => 8 + sides.length);   // 8 inner triangles and one more for each connection the octagon has
 
@@ -382,8 +388,8 @@ function createOctagonGroup(
       const innerProjects = octagonProjects.slice(0, 8);
       const outerProjects = octagonProjects.slice(8);
 
-      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects);
-      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects);
+      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects, pendingImagePromises);
+      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects, pendingImagePromises);
       groupShapes.push(...inner, ...outer);
     });
 
@@ -432,7 +438,7 @@ function createOctagonGroup(
         perimeterSegments.push([next.x, next.y, tip.x, tip.y]);
       });
 
-      // Then we put the glow on the sides that have no connections and no outer triangles
+// Then we put the glow on the sides that have no connections and no outer triangles
       glowSides[i].forEach(side => {
         const current = vertices[side];
         const next = vertices[(side + 1) % 8];
@@ -448,7 +454,7 @@ function createOctagonGroup(
           shadowOpacity: 1,
           shadowEnabled: true,
         });
-        glowLine.cache();
+        //glowLine.cache();
         glowGroup.add(glowLine);
       });
     });
@@ -466,9 +472,12 @@ function createOctagonGroup(
         shadowOpacity: 1,
         shadowEnabled: true,
       });
-      glowLine.cache();
+      //glowLine.cache();
       glowGroup.add(glowLine);
     });
+
+    glowGroup.cache();
+    //groupShapes.push(...buildLabel(true));
 
     const stage = layer.getStage();
     const onStageClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -492,6 +501,11 @@ function createOctagonGroup(
     stage.on('click tap', onStageClick);
     
     layer.batchDraw();
+
+    Promise.all(pendingImagePromises).then(() => {
+      konvaGroup.cache();
+      layer.batchDraw();
+    });
   };
 
   buildClosed();   // Default is closed
@@ -519,7 +533,8 @@ function createInnerTriangles(
   vertices: { x: number; y: number }[],
   color: string,
   container: Konva.Container,
-  projects: Project[]
+  projects: Project[],
+  pendingImagePromises: Promise<void>[]
 ): Konva.Node[] {
   const result: Konva.Node[] = [];
 
@@ -573,8 +588,9 @@ function createInnerTriangles(
       const layer = container.getLayer();
       if (!layer) continue;
 
-      const nodes = addImageToTriangle(container, layer, project, trianglePoints);
+      const {nodes, ready} = addImageToTriangle(container, layer, project, trianglePoints);
       result.push(...nodes);
+      pendingImagePromises.push(ready);
 
       const topicNodes = createTopicCornerTriangles(container, trianglePoints, project);
       result.push(...topicNodes);
@@ -615,7 +631,8 @@ function createOuterTriangles(
   container: Konva.Container,
   radius: number,
   sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
-  projects: Project[] = []
+  projects: Project[] = [], 
+  pendingImagePromises: Promise<void>[]
 ): Konva.Node[] {
   const height = radius;
   const result: Konva.Node[] = [];
@@ -714,8 +731,9 @@ function createOuterTriangles(
     if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
-      const nodes = addImageToTriangle(container, layer, project, trianglePoints);
+      const {nodes, ready} = addImageToTriangle(container, layer, project, trianglePoints);
       result.push(...nodes);
+      pendingImagePromises.push(ready);
 
       const topicNodes = createTopicCornerTriangles(container, trianglePoints, project);
       result.push(...topicNodes);
@@ -824,7 +842,40 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function crop(image: HTMLImageElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
+async function loadThumbnailImage(src: string): Promise<HTMLCanvasElement> {
+  const cachedThumbnail = thumbnailCache.get(src);
+
+  if (cachedThumbnail){
+    return cachedThumbnail;
+  }
+
+  const image = await loadImage(src);
+
+  const maxWidth = 400;
+  const maxHeight = 300;
+  const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);   // Scale down if the image is larger than the max dimensions
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Failed to get canvas context');
+  }
+
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  thumbnailCache.set(src, canvas);
+  return canvas;
+
+
+
+}
+
+
+
+
+function crop(image: HTMLImageElement | HTMLCanvasElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
   const imageRatio = image.width / image.height;
   const targetRatio = targetWidth / targetHeight;
 
@@ -899,7 +950,7 @@ async function addImageToTriangle(container: Konva.Container, layer: Konva.Layer
     layer.batchDraw();
 }*/
 
-function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]): Konva.Node[] {
+function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]): { nodes: Konva.Node[]; ready: Promise<void> } {
   const imgGroup = new Konva.Group({
     listening: false,
     clipFunc: (ctx) => {
@@ -923,7 +974,7 @@ function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, proj
   container.add(outline);
 
   // Fill image asynchronously but nodes are already tracked
-  loadImage(project.teaser_image).then(image => {
+  const ready = loadThumbnailImage(project.teaser_image).then(image => {
     const xs = [points[0], points[2], points[4]];
     const ys = [points[1], points[3], points[5]];
     const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -934,16 +985,16 @@ function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, proj
       image, x: minX, y: minY, width, height, crop: croppedImage
     });
     imgGroup.add(konvaImage);
-    layer.batchDraw();
-  });
+    imgGroup.cache();
+  }).catch(() => {});
 
-  return [imgGroup, outline];
+  return { nodes: [imgGroup, outline], ready };
 }
 
 function preloadProjectImages(projects: Project[]) {
   projects.forEach(project => {
     if (project.teaser_image) {
-      loadImage(project.teaser_image).catch(() => {
+      loadThumbnailImage(project.teaser_image).catch(() => {
         console.warn(`Failed to load image for project ${project.title}`);
       });
     }
@@ -1011,6 +1062,7 @@ type LegendItem = {
   topic: TopicKey;
   octagonIndex: number;
   side: number;
+  sideOffset?: number;   
 }
 
 function getProjectTopicKeys(project: Project): TopicKey[] {
@@ -1077,11 +1129,11 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
   return result;
 }
 
-function createTopicLegend(container: Konva.Container, positions: {x: number, y: number} [], outerSides: number[][], radius: number, items: {topic: TopicKey; octagonIndex: number; side: number}[]): Konva.Node[] {
+function createTopicLegend(container: Konva.Container, positions: {x: number, y: number} [], outerSides: number[][], radius: number, items: LegendItem[]): Konva.Node[] {
   const result: Konva.Node[] = [];
   
 
-  items.forEach(({ topic, octagonIndex, side }) => {
+  items.forEach(({ topic, octagonIndex, side, sideOffset = 0 }) => {
     const pos = positions[octagonIndex];
     if (!pos) return;
 
@@ -1101,20 +1153,28 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
     const ux = dx / len;
     const uy = dy / len;
 
+    const perpX = -uy;   // Perpendicular vector to the edge
+    const perpY = ux;
+
     const tip = {
       x: mx + ux * radius,
       y: my + uy * radius
     };
 
+    const gap = 20; 
+    //const triangleCenterX = (current.x + next.x + tip.x) / 3;
+    //const triangleCenterY = (current.y + next.y + tip.y) / 3;
+
+    const legendX = tip.x + ux * gap + perpX * sideOffset;   // Moves the legend a bit away from the triangle
+    const legendY = tip.y + uy * gap + perpY * sideOffset;  
+
+    let angleDeg = (Math.atan2(uy,ux) * 180 / Math.PI);   
+
+    let textRotation = angleDeg;
+    if (textRotation > 90 || textRotation < -90) {
+      textRotation += 180;
+    }
     const style = topicStyles[topic];
-
-    const triangleCenterX = (current.x + next.x + tip.x) / 3;
-    const triangleCenterY = (current.y + next.y + tip.y) / 3;
-
-    const legendX = triangleCenterX + ux * 100;   // Moves the legend a bit away from the triangle
-    const legendY = triangleCenterY + uy * 100;  
-
-
     
     //Legend circle and text 
     const circle = new Konva.Circle({
@@ -1132,6 +1192,9 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
       text: style.label,
       fontSize: 14,
       fontFamily: 'Arial, sans-serif',
+      rotation: textRotation,
+      offsetX: -18,
+      offsetY: 5,
       fill: 'black',
       listening: false
     });
