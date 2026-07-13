@@ -29,9 +29,9 @@ export function createInfoButton(
     options: InfoButtonOptions = {}
 ): Konva.Group {
     const {
-        x = 20,
-        y = 20,
-        radius = 25,
+        x = 0,
+        y = 0,
+        radius = 50,
         title = DEFAULT_TITLE,
         lines = DEFAULT_LINES,
     } = options;
@@ -80,7 +80,8 @@ export function createInfoButton(
         layer.batchDraw();
     });
 
-    button.on('click tap', () => {
+    button.on('click tap', (e) => {
+        e.cancelBubble = true;
         toggleInfoPanel(layer, stage, x, y, radius, title, lines);
     });
 
@@ -107,14 +108,14 @@ function toggleInfoPanel(
         return;
     }
 
-    const PANEL_WIDTH = 320;
+    const PANEL_WIDTH = 700;
     const PADDING = 16;
     const LINE_HEIGHT = 20;
     const TITLE_HEIGHT = 28;
-    const PANEL_HEIGHT = TITLE_HEIGHT + lines.length * LINE_HEIGHT + PADDING * 6; //das muss dann aber geändert werden, damit height höher ist 
+    const PANEL_HEIGHT = TITLE_HEIGHT + lines.length * LINE_HEIGHT + PADDING * 24; //das muss dann aber geändert werden, damit height höher ist 
 
 
-    let panelX = buttonX - PANEL_WIDTH + buttonRadius;
+    let panelX = buttonX - PANEL_WIDTH + buttonRadius - 60;
     let panelY = buttonY + buttonRadius + 10;
 
     if (panelX < 0) panelX = buttonX - buttonRadius;
@@ -142,27 +143,27 @@ function toggleInfoPanel(
         y: PADDING,
         width: PANEL_WIDTH - PADDING * 2,
         text: title,
-        fontSize: 16,
+        fontSize: 32,
         fontStyle: 'bold',
         fill: '#1a202c',
     });
 
     const bodyText = new Konva.Text({
         x: PADDING,
-        y: PADDING + TITLE_HEIGHT,
+        y: PADDING + TITLE_HEIGHT + 15,
         width: PANEL_WIDTH - PADDING * 2,
         text: lines.map((line) => `• ${line}`).join('\n'),
-        fontSize: 13,
+        fontSize: 27,
         lineHeight: 1.5,
         fill: '#2d3748',
         wrap: 'word',
     });
 
     const closeBtn = new Konva.Text({
-        x: PANEL_WIDTH - 22,
+        x: PANEL_WIDTH - 50,
         y: 6,
         text: '×',
-        fontSize: 20,
+        fontSize: 50,
         fill: '#718096',
         cursor: 'pointer',
     });

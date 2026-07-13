@@ -1,6 +1,3 @@
-
-
-
 import Konva from 'konva';
 
 export type Badge_2_Type = 'AR' | 'VR' | 'PHYS_COMP' | 'AI' | 'Other' | 'MOBILE' | 'LARGE_DISPL' | 'TOUCH' | 'DESKTOP';
@@ -21,7 +18,7 @@ const BADGE_2_COLORS: Record<Badge_2_Type, { fill: string; text: string }> = {
     AI: { fill: '#ff9e28', text: 'black' },
     MOBILE: { fill: '#7be0f1', text: 'black' },
     DESKTOP: { fill: '#af2ed2', text: 'black' },
-    LARGE_DISPL: { fill: '#ff514e', text: 'black' },
+    LARGE_DISPL: { fill: '#ff8280', text: 'black' },
     TOUCH: { fill: '#ff5f00', text: 'black' },
     Other: { fill: '#ff534f', text: 'black' }
 };

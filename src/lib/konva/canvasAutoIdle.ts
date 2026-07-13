@@ -53,7 +53,7 @@ export function attachAutoIdle(stage: Konva.Stage, layer: Konva.Layer, getState:
             width,
             height,
             text: `Returning to overview in ${secondsLeft}s\nTap anywhere to stay`,
-            fontSize: 28,
+            fontSize: 50,
             fontStyle: 'bold',
             fill: 'white',
             align: 'center',

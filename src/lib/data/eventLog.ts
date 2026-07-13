@@ -53,6 +53,8 @@ export function downloadEventLogAsCSV() {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'project_click_log.csv';
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }

@@ -50,8 +50,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   uiLayer.add(subtitle);
 
   createInfoButton(uiLayer, stage, {
-    x: stage.width() - 50,
-    y: 50
+    x: stage.width() - 70,
+    y: 70
   });
 
   // Spliting projects by project type 
@@ -232,7 +232,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     });
   };
 
-  // Clicking the idle mode it separates --> Should be changed to sensor mechanism
+  // Clicking the idle mode it separates
   stage.on('click tap', () => {
     if (state === 'idle') separate();
   });

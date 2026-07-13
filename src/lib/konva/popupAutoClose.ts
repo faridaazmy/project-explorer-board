@@ -55,7 +55,7 @@ export function attachAutoClose(group: Konva.Group, layer: Konva.Layer) {
             width,
             height,
             text: `Closing in ${secondsLeft}s\nTap to keep open`,
-            fontSize: 18,
+            fontSize: 30,
             fill: 'white',
             align: 'center',
             verticalAlign: 'middle',
