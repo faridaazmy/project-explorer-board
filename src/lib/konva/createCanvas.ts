@@ -24,11 +24,11 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   stage.add(uiLayer);
 
   const title = new Konva.Text({
-    x: 15,
+    x: 25,
     y: 15,
     width: stage.width(),
     text: 'Research Projects',
-    fontSize: 50,
+    fontSize: 80,
     font: 'Arial Black, sans-serif',
     fontStyle: 'bold',
     fill: 'black',
@@ -36,11 +36,11 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   });
 
   const subtitle = new Konva.Text({
-    x: 15,
-    y: 70,
+    x: 25,
+    y: 95,
     width: stage.width(),
     text: 'An overview of the research projects of the Interactive Media Lab Dresden',
-    fontSize: 30,
+    fontSize: 50,
     font: 'Arial Black, sans-serif',
     fill: 'black',
     align: 'left'
@@ -64,12 +64,12 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   let autoIdle: ReturnType<typeof attachAutoIdle>;
 
   // Same logic as in createGroup() so that octagons groups share sides
-  const radius = 130;
+  const radius = 240;
   const apothem = radius * Math.cos(Math.PI / 8);
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
   // Start of green in the idle mode (not the same as separated)
-  const greenStart = { x: 520, y: 340 }
+  const greenStart = { x: 1100, y: 700 }
   const greenConnections = [1, 0, 7];
 
   // Green's last octagon position
@@ -92,9 +92,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   const separatedPositions = {
-    green: { x: 300, y: 360 },
-    pink: { x: 1300, y: 280 },
-    yellow: { x: 1600, y: 700 }
+    green: { x: 600, y: 630 },
+    pink: { x: 2600, y: 670 },
+    yellow: { x:3200, y: 1500 }
   };
 
   const greenKonvaGroup = new Konva.Group();
@@ -126,7 +126,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const { buildClosed: closeGreen, getIsOpen: greenIsOpen } = createOctagonGroup(greenKonvaGroup, layer, uiLayer, {
     startX: greenStart.x,
     startY: greenStart.y,
-    radius: 130,
+    radius: 240,
     color: '#9ac33b',
     projects: individualProjects,
     connections: [1, 0, 7],
@@ -147,8 +147,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     flipArc: true, 
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 7 },
-      { topic: 'VR', octagonIndex: 1, side: 3 },
-      { topic: 'PHYS_COMP', octagonIndex: 2, side: 0, edge: 'B', t: 0.2, gap: 15 },
+      { topic: 'VR', octagonIndex: 1, side: 3, position: 0.6 },
+      { topic: 'PHYS_COMP', octagonIndex: 2, side: 0, edge: 'B', position: 0.15 , gap: 35 },
       { topic: 'AI', octagonIndex: 3, side: 0 },
       { topic: 'Other', octagonIndex: 3, side: 7 }
     ],
@@ -157,7 +157,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const { buildClosed: closePink, getIsOpen: pinkIsOpen } = createOctagonGroup(pinkKonvaGroup, layer, uiLayer, {
     startX: pinkStart.x,
     startY: pinkStart.y,
-    radius: 130,
+    radius: 240,
     color: '#ff7bac',
     projects: fundedProjects,
     connections: [],
@@ -172,17 +172,17 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     flipArc: false,
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 6 },
-      { topic: 'VR', octagonIndex: 0, side: 4 },
-      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5, edge: 'A', t: 0.9, gap: 15},
-      { topic: 'AI', octagonIndex: 0, side: 7 },
-      { topic: 'Other', octagonIndex: 0, side: 3 }
+      { topic: 'VR', octagonIndex: 0, side: 3, edge: 'B', position: 0.6 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 7, edge: 'A', position: 0.15, gap: 40},
+      { topic: 'AI', octagonIndex: 0, side: 4, edge: 'B', position: 0.6 },
+      { topic: 'Other', octagonIndex: 0, side: 3, position: 0.6}
     ],
   }, () => state);
 
   const { buildClosed: closeYellow, getIsOpen: yellowIsOpen } = createOctagonGroup(yellowKonvaGroup, layer, uiLayer, {
     startX: yellowStart.x,
     startY: yellowStart.y,
-    radius: 130,
+    radius: 240,
     color: '#ffd428',
     projects: phdProjects,
     connections: [],
@@ -197,10 +197,10 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     flipArc: false,
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 6 },
-      { topic: 'VR', octagonIndex: 0, side: 4 },
-      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5, edge: 'A', t: 0.9, gap: 15 },
-      { topic: 'AI', octagonIndex: 0, side: 7 },
-      { topic: 'Other', octagonIndex: 0, side: 3 }
+      { topic: 'VR', octagonIndex: 0, side: 4, position: 0.5 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 7, edge: 'A', position: 0.15, gap: 40},
+      { topic: 'AI', octagonIndex: 0,  side: 4, edge: 'B', position: 0.6 },
+      { topic: 'Other', octagonIndex: 0, side: 3, position: 0.7 }
     ],
   }, () => state);
 
@@ -344,8 +344,8 @@ function createOctagonGroup(
   const buildLabel = (isOpen: boolean) => {
     const octagonCenterX = positions.reduce((sum, p) => sum + p.x, 0) / positions.length;
 
-    const baseOffset = labelText === 'INDIVIDUAL' ? 150 : -20;
-    const openExtra = -130;
+    const baseOffset = labelText === 'INDIVIDUAL' ? 250 : -20;
+    const openExtra = -250;
     const offset = baseOffset + (isOpen ? (labelText === 'INDIVIDUAL' ? openExtra : -openExtra) : 0);
 
     const octagonCenterY = Math.max(...positions.map(p => p.y)) - offset;
@@ -473,9 +473,9 @@ function createOctagonGroup(
         const glowLine = new Konva.Line({
           points: [current.x, current.y, next.x, next.y],
           stroke: color,
-          strokeWidth: 15,
+          strokeWidth: 30,
           lineCap: 'round',
-          opacity: 0.3,
+          opacity: 0.4,
           shadowColor: color,
           shadowBlur: 50,
           shadowOpacity: 1,
@@ -491,9 +491,9 @@ function createOctagonGroup(
       const glowLine = new Konva.Line({
         points: [x1, y1, x2, y2],
         stroke: color,
-        strokeWidth: 15,
+        strokeWidth: 30,
         lineCap: 'round',
-        opacity: 0.3,
+        opacity: 0.4,
         shadowColor: color,
         shadowBlur: 50,
         shadowOpacity: 1,
@@ -1061,7 +1061,7 @@ function createCurvedLabel(
       x,
       y,
       text: char,
-      fontSize: 50,
+      fontSize: 80,
       fontFamily: 'Arial Black, sans-serif',
       fontStyle: 'bold',
       fill: color,
@@ -1094,7 +1094,7 @@ type LegendItem = {
   octagonIndex: number;
   side: number;
   edge?: 'A' | 'B';
-  t?: number;
+  position?: number;
   gap?: number;
 }
 
@@ -1122,7 +1122,7 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
     { x: points[4], y: points[5] }    // Corner 3
   ];
 
-  const size = 42;
+  const size = 65;
 
   topics.forEach((topic, index) => {
     const corner = corners[index];
@@ -1166,7 +1166,7 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
   const result: Konva.Node[] = [];
   
 
-  items.forEach(({ topic, octagonIndex, side, edge = 'A', t = 0.3, gap = 20}) => {
+  items.forEach(({ topic, octagonIndex, side, edge = 'A', position = 0.3, gap = 40}) => {
     const pos = positions[octagonIndex];
     if (!pos) return;
     if(!outerSides[octagonIndex].includes(side)) return;
@@ -1193,9 +1193,9 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
     const edgeStart = edge === 'A' ? current : next;
     const edgeEnd = tip;
 
-    //Point along that edge where legend is placed (t=0 is the edge vertex, t=1 is the tip)
-    const px = edgeStart.x + (edgeEnd.x - edgeStart.x) * t;
-    const py = edgeStart.y + (edgeEnd.y - edgeStart.y) * t;
+    //Point along that edge where legend is placed (position=0 is the edge vertex, position=1 is the tip)
+    const px = edgeStart.x + (edgeEnd.x - edgeStart.x) * position;
+    const py = edgeStart.y + (edgeEnd.y - edgeStart.y) * position;
 
     //Direction of the edge, for rotating the label 
     let edgeDx = edgeEnd.x - edgeStart.x;
@@ -1226,7 +1226,7 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
     const circle = new Konva.Circle({
       x: legendX,
       y: legendY,
-      radius: 10,
+      radius: 13,
       fill: style.fill,
       stroke: style.stroke,
       strokeWidth: 2,
@@ -1236,11 +1236,11 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
       x: legendX ,
       y: legendY ,
       text: style.label,
-      fontSize: 14,
+      fontSize: 30,
       fontFamily: 'Arial, sans-serif',
       rotation: angleDeg,
-      offsetX: -18,
-      offsetY: 5,
+      offsetX: -20,
+      offsetY: 15,
       fill: 'black',
       listening: false
     });

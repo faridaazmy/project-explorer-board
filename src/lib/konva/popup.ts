@@ -49,8 +49,8 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     });
 
     const rect = new Konva.Rect({
-        width: 450,
-        height: 300,
+        width: 600,
+        height: 450,
         fill: 'white',
         stroke: 'black',
         strokeWidth: 1,

@@ -61,6 +61,23 @@ export function createScrollableText(
     group.add(scrollbarTrack);
     group.add(scrollbarThumb);
 
+    const groupDraggableByDefault = group.draggable();
+
+    function guardDragForTouches(e: Konva.KonvaEventObject<TouchEvent>) {
+        const touchCount = e.evt.touches?.length ?? 0;
+
+        if (touchCount >= 2) {
+            if (e.evt.cancelable) e.evt.preventDefault();
+            if (group.isDragging()) group.stopDrag();
+            group.draggable(false);
+        } else {
+            group.draggable(groupDraggableByDefault);
+        }
+    }
+
+    group.on('touchstart.multiTouchGuard touchmove.multiTouchGuard', guardDragForTouches);
+    group.on('touchend.multiTouchGuard touchcancel.multiTouchGuard', guardDragForTouches);
+
     function updateScrollbar() {
         const textHeight = textNode.height();
         const isScrollable = textHeight > height;

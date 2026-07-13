@@ -8,14 +8,16 @@ export type InfoButtonOptions = {
     lines?: string[];
 };
 
-const DEFAULT_TITLE = 'Über diese Ansicht';
+const DEFAULT_TITLE = 'About this page';
 
 const DEFAULT_LINES = [
-    //hier könnt ihr noch mehr reinschreiben für den infobutton 
-    'Dies ist eine interaktive Karte/Board-Übersicht.',
-    'Klicke auf ein Dreieck, um Details in einem Popup zu öffnen.',
-    'Popups kannst du frei verschieben und über das "x" wieder schließen.',
-    'Zieh die Ansicht, um zu navigieren, und scrolle, um mehr zu lesen.',
+    'Tap anywhere to start exploring.',
+    'Tap further to open the grouped categories and to see the research projects',
+    'To find out more about the project, simply tap on a triangle and more info will show up.',
+    'You can move the pop-ups, drag its text with 2 fingers and close it with the "X" button.',
+    'To close the grouped category, simply tap around the respective shape.',
+    'To go back to the start, tap the screen with 3 fingers.',
+    'This interactive Website was made by Farida Azmy, Pilar Crespo and Nicole Schmelzer :)'
 ];
 
 let infoPanel: Konva.Group | null = null;
