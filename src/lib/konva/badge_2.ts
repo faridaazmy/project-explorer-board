@@ -3,9 +3,9 @@
 
 import Konva from 'konva';
 
-export type Badge_2_Type = 'AR' | 'VR' | 'PHYS_COMP' | 'AI' | 'Other' | 'Mobile' | 'Large_Displ' | 'Touch' | 'Desktop';
+export type Badge_2_Type = 'AR' | 'VR' | 'PHYS_COMP' | 'AI' | 'Other' | 'MOBILE' | 'LARGE_DISPL' | 'TOUCH' | 'DESKTOP';
 
-const KNOWN_TYPES: Badge_2_Type[] = ['AR', 'VR', 'PHYS_COMP', 'AI', 'Large_Displ', 'Mobile', 'Touch', 'Desktop'];
+const KNOWN_TYPES: Badge_2_Type[] = ['AR', 'VR', 'PHYS_COMP', 'AI', 'LARGE_DISPL', 'MOBILE', 'TOUCH', 'DESKTOP'];
 
 export function normalizeType(rawType: string): Badge_2_Type {
     if (KNOWN_TYPES.includes(rawType as Badge_2_Type)) {
@@ -19,10 +19,10 @@ const BADGE_2_COLORS: Record<Badge_2_Type, { fill: string; text: string }> = {
     VR: { fill: '#d27fff', text: 'black' },
     PHYS_COMP: { fill: '#22b573', text: 'black' },
     AI: { fill: '#ff9e28', text: 'black' },
-    Mobile: { fill: '#7be0f1', text: 'black' },
-    Desktop: { fill: '#af2ed2', text: 'black' },
-    Large_Displ: { fill: '#ff514e', text: 'black' },
-    Touch: { fill: '#ff5f00', text: 'black' },
+    MOBILE: { fill: '#7be0f1', text: 'black' },
+    DESKTOP: { fill: '#af2ed2', text: 'black' },
+    LARGE_DISPL: { fill: '#ff514e', text: 'black' },
+    TOUCH: { fill: '#ff5f00', text: 'black' },
     Other: { fill: '#ff534f', text: 'black' }
 };
 
@@ -31,10 +31,10 @@ const BADGE_2_LABELS: Record<Badge_2_Type, string> = {
     VR: 'VR',
     PHYS_COMP: 'Physical Computing',
     AI: 'AI',
-    Touch: 'Touch',
-    Large_Displ: 'Large Display',
-    Mobile: 'Mobile',
-    Desktop: 'Desktop',
+    TOUCH: 'Touch',
+    LARGE_DISPL: 'Large Display',
+    MOBILE: 'Mobile',
+    DESKTOP: 'Desktop',
     Other: 'Other'
 };
 
@@ -57,10 +57,10 @@ export function createTechBadges(
         PHYS_COMP: 110,
         AI: 70,
         Other: 70,
-        Touch: 70,
-        Mobile: 70,
-        Large_Displ: 110,
-        Desktop: 70,
+        TOUCH: 70,
+        MOBILE: 70,
+        LARGE_DISPL: 110,
+        DESKTOP: 70,
     };
 
 
