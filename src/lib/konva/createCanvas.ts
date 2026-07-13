@@ -2,8 +2,9 @@ import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
-import { createPopup } from './popup';
+import { createPopup, closeAllPopups } from './popup';
 import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
+import { attachAutoIdle } from './canvasAutoIdle';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -50,6 +51,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   preloadProjectImages(projects);
 
   let state: 'idle' | 'separated' = 'idle';
+  let autoIdle: ReturnType<typeof attachAutoIdle>;
 
   // Same logic as in createGroup() so that octagons groups share sides
   const radius = 130;
@@ -177,11 +179,13 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     { konvaGroup: yellowKonvaGroup, idleStart: yellowStart, separatedPos: separatedPositions.yellow, getIsOpen: yellowIsOpen }
   ]
 
-  // Animates the groups from the idle mode to the separed mode
+  // Animates the groups from the idle mode to the separated mode
   const separate = () => {
     if (state !== 'idle') return;
     state = 'separated';
     waveAnimation.stop();
+
+    autoIdle?.resetIdleTimer();
 
     groups.forEach(({ konvaGroup, idleStart, separatedPos }) => {
       new Konva.Tween({
@@ -208,7 +212,10 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     state = 'idle';
 
     waveAnimation.stop();
+    autoIdle?.clearTimers();
+    autoIdle?.removeOverlay();
 
+    closeAllPopups(layer);
     closeGreen();
     closePink();
     closeYellow();
@@ -254,7 +261,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.key === 'Escape') returnToIdle();
     if (e.shiftKey && !e.repeat) downloadEventLogAsCSV();
   });
-  
+
+  autoIdle = attachAutoIdle(stage, layer, () => state, returnToIdle);
+
   layer.batchDraw();
   return { stage, layer };
 }
@@ -298,6 +307,28 @@ function createOctagonGroup(
   let groupShapes: Konva.Node[] = [];   // All the shapes in the screen so they can be destroyed by change of state
   let isOpen = false;
 
+  // Label for the funding groups
+  const buildLabel = (isOpen: boolean) => {
+    const octagonCenterX = positions.reduce((sum, p) => sum + p.x, 0) / positions.length;
+
+    const baseOffset = labelText === 'INDIVIDUAL' ? 150 : -20;
+    const openExtra = -130;
+    const offset = baseOffset + (isOpen ? (labelText === 'INDIVIDUAL' ? openExtra : -openExtra) : 0);
+
+    const octagonCenterY = Math.max(...positions.map(p => p.y)) - offset;
+
+    return createCurvedLabel(
+      labelText,
+      octagonCenterX,
+      octagonCenterY,
+      radius,
+      color,
+      angleOffset,
+      flipArc,
+      konvaGroup
+    );
+  }
+  
   // Closed state: Destroys everything in the opened state and creates the starting octagons and closed triangles
   const buildClosed = () => {
     groupShapes.forEach(s => s.destroy());
@@ -320,21 +351,7 @@ function createOctagonGroup(
     octagons.forEach(octagon => octagon.on('click tap', openAll));
     closedTriangles.forEach(triangles => triangles.on('click tap', openAll));
 
-    // Label for the funding groups
-    const octagonCenterX = positions.reduce((sum, p) => sum + p.x, 0) / positions.length;
-    const octagonCenterY = Math.max(...positions.map(p => p.y)) - (labelText === 'INDIVIDUAL' ? 150 : -20);
-
-    const labelNodes = createCurvedLabel(
-      labelText,
-      octagonCenterX,
-      octagonCenterY,
-      radius, 
-      color,
-      angleOffset, 
-      flipArc, 
-      konvaGroup
-    );
-    groupShapes.push(...labelNodes);
+    groupShapes.push(...buildLabel(false));
 
     layer.batchDraw();
   };
@@ -415,7 +432,7 @@ function createOctagonGroup(
           shadowOpacity: 1,
           shadowEnabled: true,
         });
-        glowLine.cache();
+        //glowLine.cache();
         glowGroup.add(glowLine);
       });
     });
@@ -433,9 +450,12 @@ function createOctagonGroup(
         shadowOpacity: 1,
         shadowEnabled: true,
       });
-      glowLine.cache();
+      //glowLine.cache();
       glowGroup.add(glowLine);
     });
+
+    glowGroup.cache();
+    groupShapes.push(...buildLabel(true));
 
     const stage = layer.getStage();
     const onStageClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {

@@ -35,17 +35,19 @@ export function clearEventLog() {
     writeLog([]);
 }
 
-// Triggers a real file download with the full log so far
-export function downloadEventLogAsCSV() {
-    // Creates the file
+export function createEventLog() {
     const log = readLog();
     const header = 'Project,Date,Time\n';
     const rows = log
         .map(e => `"${e.projectTitle.replace(/"/g, '""')}",${e.timestamp}`)
         .join('\n');
     const csv = header + rows;
+    return csv;
+}
 
-    // Downloads the file
+// Triggers a real file download with the full log
+export function downloadEventLogAsCSV() {
+    const csv = createEventLog();
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

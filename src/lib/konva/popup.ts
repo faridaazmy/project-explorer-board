@@ -5,6 +5,7 @@ import { createBadge, type BadgeType } from './badge';
 import { createTechBadges, normalizeType, type Badge_2_Type } from './badge_2';
 //import { type Badge_2_Type } from './badge_2';
 import { createScrollableText } from './scrollableText';
+import { attachAutoClose } from './popupAutoClose';
 
 const popups: Konva.Group[] = [];
 
@@ -144,11 +145,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     });
 
     closeBtn.on('click tap', () => {
-        group.destroy();
-        layer.draw();
-
-        const index = popups.indexOf(group);
-        if (index > -1) popups.splice(index, 1);
+        removePopup(group, layer);
     });
 
     group.add(rect);
@@ -169,5 +166,20 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
     activePopup = group;
     popups.push(group);
 
+    attachAutoClose(group, layer);
+
     return group;
+}
+
+export function closeAllPopups(layer: Konva.Layer) {
+    popups.forEach(popup => popup.destroy());
+    layer.batchDraw();
+}
+
+export function removePopup(group: Konva.Group, layer: Konva.Layer) {
+    group.destroy();
+    layer.draw();
+
+    const index = popups.indexOf(group);
+    if (index > -1) popups.splice(index, 1);
 }
