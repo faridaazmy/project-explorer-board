@@ -46,5 +46,5 @@ export function createBadge(
 
     group.add(pill);
     group.add(text);
-    layer.draw();
+    layer.batchDraw();
 }

@@ -95,5 +95,5 @@ export function createTechBadges(
         offsetX += width + gap;
     });
 
-    layer.draw();
+    layer.batchDraw();
 }

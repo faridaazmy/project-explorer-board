@@ -84,7 +84,7 @@ export function createInfoButton(
 
     layer.add(button);
     button.moveToTop();
-    layer.draw();
+    layer.batchDraw();
 
     return button;
 }
@@ -101,7 +101,7 @@ function toggleInfoPanel(
     if (infoPanel) {
         infoPanel.destroy();
         infoPanel = null;
-        layer.draw();
+        layer.batchDraw();
         return;
     }
 
@@ -168,7 +168,7 @@ function toggleInfoPanel(
     closeBtn.on('click tap', () => {
         group.destroy();
         infoPanel = null;
-        layer.draw();
+        layer.batchDraw();
     });
 
     group.add(rect);
@@ -178,7 +178,7 @@ function toggleInfoPanel(
 
     layer.add(group);
     group.moveToTop();
-    layer.draw();
+    layer.batchDraw();
 
     infoPanel = group;
 }

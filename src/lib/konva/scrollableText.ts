@@ -104,7 +104,7 @@ export function createScrollableText(
         textNode.y(Math.max(minY, Math.min(0, newY)));
         updateScrollbar();
         flashScrollbar();
-        layer.draw();
+        layer.batchDraw();
     });
 
     let lastTouchY: number | null = null;
@@ -127,7 +127,7 @@ export function createScrollableText(
         textNode.y(Math.max(minY, Math.min(0, newY)));
         updateScrollbar();
         flashScrollbar();
-        layer.draw();
+        layer.batchDraw();
     });
 
     textGroup.on('touchend', () => {

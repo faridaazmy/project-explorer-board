@@ -20,6 +20,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const layer = new Konva.Layer();
   stage.add(layer);
 
+  const uiLayer = new Konva.Layer();
+  stage.add(uiLayer);
+
   const title = new Konva.Text({
     x: 15,
     y: 15,
@@ -43,10 +46,10 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     align: 'left'
   });
 
-  layer.add(title);
-  layer.add(subtitle);
+  uiLayer.add(title);
+  uiLayer.add(subtitle);
 
-  createInfoButton(layer, stage, {
+  createInfoButton(uiLayer, stage, {
     x: stage.width() - 50,
     y: 50
   });
@@ -119,7 +122,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 
   waveAnimation.start();
 
-  const { buildClosed: closeGreen, getIsOpen: greenIsOpen } = createOctagonGroup(greenKonvaGroup, layer, {
+  const { buildClosed: closeGreen, getIsOpen: greenIsOpen } = createOctagonGroup(greenKonvaGroup, layer, uiLayer, {
     startX: greenStart.x,
     startY: greenStart.y,
     radius: 130,
@@ -142,15 +145,15 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     angleOffset: (2 * Math.PI) / 3,
     flipArc: true, 
     legendItems: [
-      { topic: 'AR', octagonIndex: 0, side: 5 },
+      { topic: 'AR', octagonIndex: 0, side: 7 },
       { topic: 'VR', octagonIndex: 1, side: 3 },
-      { topic: 'PHYS_COMP', octagonIndex: 2, side: 1 },
+      { topic: 'PHYS_COMP', octagonIndex: 2, side: 0, edge: 'B', t: 0.2, gap: 15 },
       { topic: 'AI', octagonIndex: 3, side: 0 },
-      { topic: 'Other', octagonIndex: 1, side: 1 }
+      { topic: 'Other', octagonIndex: 3, side: 7 }
     ],
   }, () => state);
 
-  const { buildClosed: closePink, getIsOpen: pinkIsOpen } = createOctagonGroup(pinkKonvaGroup, layer, {
+  const { buildClosed: closePink, getIsOpen: pinkIsOpen } = createOctagonGroup(pinkKonvaGroup, layer, uiLayer, {
     startX: pinkStart.x,
     startY: pinkStart.y,
     radius: 130,
@@ -169,13 +172,13 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 6 },
       { topic: 'VR', octagonIndex: 0, side: 4 },
-      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5, edge: 'A', t: 0.9, gap: 15},
       { topic: 'AI', octagonIndex: 0, side: 7 },
       { topic: 'Other', octagonIndex: 0, side: 3 }
     ],
   }, () => state);
 
-  const { buildClosed: closeYellow, getIsOpen: yellowIsOpen } = createOctagonGroup(yellowKonvaGroup, layer, {
+  const { buildClosed: closeYellow, getIsOpen: yellowIsOpen } = createOctagonGroup(yellowKonvaGroup, layer, uiLayer, {
     startX: yellowStart.x,
     startY: yellowStart.y,
     radius: 130,
@@ -194,7 +197,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     legendItems: [
       { topic: 'AR', octagonIndex: 0, side: 6 },
       { topic: 'VR', octagonIndex: 0, side: 4 },
-      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5 },
+      { topic: 'PHYS_COMP', octagonIndex: 0, side: 5, edge: 'A', t: 0.9, gap: 15 },
       { topic: 'AI', octagonIndex: 0, side: 7 },
       { topic: 'Other', octagonIndex: 0, side: 3 }
     ],
@@ -291,6 +294,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 function createOctagonGroup(
   konvaGroup: Konva.Group,
   layer: Konva.Layer,
+  uiLayer: Konva.Layer,
   config: {
     startX: number,
     startY: number,
@@ -395,8 +399,8 @@ function createOctagonGroup(
       const innerProjects = octagonProjects.slice(0, 8);
       const outerProjects = octagonProjects.slice(8);
 
-      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects, pendingImagePromises);
-      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects, pendingImagePromises);
+      const inner = createInnerTriangles(pos.x, pos.y, vertices, color, konvaGroup, innerProjects, pendingImagePromises, uiLayer);
+      const outer = createOuterTriangles(pos.x, pos.y, vertices, color, konvaGroup, radius, outerSides[i], outerProjects, pendingImagePromises, uiLayer);
       groupShapes.push(...inner, ...outer);
     });
 
@@ -541,7 +545,8 @@ function createInnerTriangles(
   color: string,
   container: Konva.Container,
   projects: Project[],
-  pendingImagePromises: Promise<void>[]
+  pendingImagePromises: Promise<void>[], 
+  uiLayer: Konva.Layer
 ): Konva.Node[] {
   const result: Konva.Node[] = [];
 
@@ -615,7 +620,7 @@ function createInnerTriangles(
 
       logProjectClick(project?.title ?? 'Unknown project');
 
-      createPopup(pointer.x, pointer.y, layer, {
+      createPopup(pointer.x, pointer.y, uiLayer, {
         title: project?.title ?? "No title",
         description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",  // Database doesn't have a column with a description
         imageUrl: project?.teaser_image ?? "",
@@ -640,7 +645,8 @@ function createOuterTriangles(
   radius: number,
   sides: number[] = [0, 1, 2, 3, 4, 5, 6, 7],
   projects: Project[] = [], 
-  pendingImagePromises: Promise<void>[]
+  pendingImagePromises: Promise<void>[], 
+  uiLayer: Konva.Layer
 ): Konva.Node[] {
   const height = radius;
   const result: Konva.Node[] = [];
@@ -706,7 +712,7 @@ function createOuterTriangles(
 
       logProjectClick(project?.title ?? 'Unknown project');
 
-      createPopup(pointer.x, pointer.y, layer, {
+      createPopup(pointer.x, pointer.y, uiLayer, {
         title: project?.title ?? "No title",
         description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean in elementum libero, at iaculis ligula. Nulla pulvinar nisl non eleifend maximus. Suspendisse potenti. Praesent pretium metus sit amet posuere ullamcorper. In eu dapibus orci, eget condimentum nisi. In a nibh nisi. Morbi nec dui maximus, viverra nisi eu, feugiat erat. Donec nec felis at erat convallis sodales. Sed est ipsum, varius sed augue nec, porttitor feugiat nulla. Donec aliquet eget purus eu congue. Aenean orci lacus, dignissim non enim in, pellentesque suscipit enim. Sed accumsan tortor vel ligula finibus, in malesuada dui auctor. Nunc eget felis in ipsum luctus pulvinar posuere in nisi. Vivamus sapien eros, lobortis facilisis mollis vitae, commodo nec eros.",
         imageUrl: project?.teaser_image ?? "",
@@ -1071,7 +1077,9 @@ type LegendItem = {
   topic: TopicKey;
   octagonIndex: number;
   side: number;
-  sideOffset?: number;   
+  edge?: 'A' | 'B';
+  t?: number;
+  gap?: number;
 }
 
 function getProjectTopicKeys(project: Project): TopicKey[] {
@@ -1142,13 +1150,12 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
   const result: Konva.Node[] = [];
   
 
-  items.forEach(({ topic, octagonIndex, side, sideOffset = 0 }) => {
+  items.forEach(({ topic, octagonIndex, side, edge = 'A', t = 0.3, gap = 20}) => {
     const pos = positions[octagonIndex];
     if (!pos) return;
-
     if(!outerSides[octagonIndex].includes(side)) return;
-    const vertices = getOctagonVertices(pos.x, pos.y, radius);
 
+    const vertices = getOctagonVertices(pos.x, pos.y, radius);
     const current = vertices[side];
     const next = vertices[(side + 1) % vertices.length];
 
@@ -1162,27 +1169,41 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
     const ux = dx / len;
     const uy = dy / len;
 
-    const perpX = -uy;   // Perpendicular vector to the edge
-    const perpY = ux;
-
     const tip = {
       x: mx + ux * radius,
       y: my + uy * radius
     };
 
-    const gap = 20; 
-    //const triangleCenterX = (current.x + next.x + tip.x) / 3;
-    //const triangleCenterY = (current.y + next.y + tip.y) / 3;
+    const edgeStart = edge === 'A' ? current : next;
+    const edgeEnd = tip;
 
-    const legendX = tip.x + ux * gap + perpX * sideOffset;   // Moves the legend a bit away from the triangle
-    const legendY = tip.y + uy * gap + perpY * sideOffset;  
+    //Point along that edge where legend is placed (t=0 is the edge vertex, t=1 is the tip)
+    const px = edgeStart.x + (edgeEnd.x - edgeStart.x) * t;
+    const py = edgeStart.y + (edgeEnd.y - edgeStart.y) * t;
 
-    let angleDeg = (Math.atan2(uy,ux) * 180 / Math.PI);   
+    //Direction of the edge, for rotating the label 
+    let edgeDx = edgeEnd.x - edgeStart.x;
+    let edgeDy = edgeEnd.y - edgeStart.y;
+    const edgeLen = Math.hypot(edgeDx, edgeDy);
+    edgeDx /= edgeLen;
+    edgeDy /= edgeLen;
 
-    let textRotation = angleDeg;
-    if (textRotation > 90 || textRotation < -90) {
-      textRotation += 180;
+    // Perpendicular direction to the edge, for placing the label outside the triangle
+    let perpX = -edgeDy;
+    let perpY = edgeDx;
+    const outX = px - pos.x;
+    const outY = py - pos.y;
+    if (perpX * outX + perpY * outY < 0) {
+      perpX = -perpX;
+      perpY = -perpY;
     }
+
+    const legendX = px + perpX * gap;   
+    const legendY = py + perpY * gap;  
+
+    let angleDeg = (Math.atan2(edgeDy, edgeDx) * 180 / Math.PI);   
+    if (angleDeg > 90 || angleDeg < -90) angleDeg += 180;
+    
     const style = topicStyles[topic];
     
     //Legend circle and text 
@@ -1196,12 +1217,12 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
     });
 
     const text = new Konva.Text({
-      x: legendX + 15,
-      y: legendY - 10,
+      x: legendX ,
+      y: legendY ,
       text: style.label,
       fontSize: 14,
       fontFamily: 'Arial, sans-serif',
-      rotation: textRotation,
+      rotation: angleDeg,
       offsetX: -18,
       offsetY: 5,
       fill: 'black',

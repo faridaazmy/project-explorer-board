@@ -2,7 +2,7 @@ import profileIcon from '$lib/assets/profile icon.png';
 import Konva from 'konva';
 import { createBadge, type BadgeType } from './badge';
 //import { createBadge } from './badge';
-import { createTechBadges, normalizeType, type Badge_2_Type } from './badge_2';
+import { createTechBadges, type Badge_2_Type } from './badge_2';
 //import { type Badge_2_Type } from './badge_2';
 import { createScrollableText } from './scrollableText';
 
@@ -87,7 +87,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
                 image: profileImg,
             });
             group.add(profileIconImg);
-            layer.draw();
+            layer.batchDraw();
         };
         profileImg.src = profileIcon;
 
@@ -171,7 +171,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
 
     closeBtn.on('click tap', () => {
         group.destroy();
-        layer.draw();
+        layer.batchDraw();
 
         const index = popups.indexOf(group);
         if (index > -1) popups.splice(index, 1);
@@ -194,7 +194,7 @@ export function createPopup(x: number, y: number, layer: Konva.Layer, data: Popu
 
     layer.add(group);
     group.moveToTop();
-    layer.draw();
+    layer.batchDraw();
 
     activePopup = group;
     popups.push(group);
