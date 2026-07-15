@@ -627,9 +627,9 @@ function createInnerTriangles(
 
     triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
-      const pointer = stage?.getPointerPosition();
+      if (!stage) return;
 
-      console.log(pointer);
+      const pointer = getEventStagePosition(e, stage);
       if (!pointer) return;
 
       const layer = e.target.getLayer();
@@ -719,9 +719,9 @@ function createOuterTriangles(
 
     triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
-      const pointer = stage?.getPointerPosition();
+      if (!stage) return;
 
-      console.log(pointer);
+      const pointer = getEventStagePosition(e, stage);
       if (!pointer) return;
 
       const layer = e.target.getLayer();
@@ -1251,4 +1251,25 @@ function createTopicLegend(container: Konva.Container, positions: {x: number, y:
   });
 
   return result;
+}
+
+function getEventStagePosition(
+  e: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
+  stage: Konva.Stage
+) : { x: number; y: number } | null {
+  const nativeEvent = e.evt as TouchEvent | MouseEvent;
+
+  if ('changedTouches' in nativeEvent && nativeEvent.changedTouches.length > 0) {
+    const touch = nativeEvent.changedTouches[0];
+    const rect = stage.container().getBoundingClientRect();
+
+    const rawPos = {
+      x: touch.clientX - rect.left,
+      y: touch.clientY - rect.top
+    };
+
+    return stage.getAbsoluteTransform().copy().invert().point(rawPos);
+  }
+
+  return stage.getPointerPosition();
 }
