@@ -9,22 +9,27 @@ export function createScrollableText(
     width: number,
     height: number
 ) {
+    width: width + 10;
+    height = height + 40;
 
     const SCROLLBAR_WIDTH = 6;
-    const SCROLLBAR_GAP = 6;
+    const SCROLLBAR_GAP = 12;
+    const TEXT_PADDING_TOP = 80;
     const textAreaWidth = width - SCROLLBAR_WIDTH - SCROLLBAR_GAP;
+
+    const trackHeight = height - TEXT_PADDING_TOP;
 
     const textGroup = new Konva.Group({
         x,
         y,
-        clip: { x: 0, y: 0, width: textAreaWidth, height }
+        clip: { x: 0, y: TEXT_PADDING_TOP, width: textAreaWidth, height: trackHeight }
     });
 
     const textNode = new Konva.Text({
-        x: 5,
-        y: 0,
+        x: 9,
+        y: TEXT_PADDING_TOP,
         text,
-        fontSize: 12,
+        fontSize: 18,
         fill: '#333',
         width: textAreaWidth,
         wrap: 'word',
@@ -35,12 +40,13 @@ export function createScrollableText(
 
 
     const scrollbarX = x + textAreaWidth + SCROLLBAR_GAP;
+    const scrollbarY = y + TEXT_PADDING_TOP;
 
     const scrollbarTrack = new Konva.Rect({
         x: scrollbarX,
-        y,
+        y: scrollbarY,
         width: SCROLLBAR_WIDTH,
-        height,
+        height: trackHeight,
         fill: '#000000',
         opacity: 0.08,
         cornerRadius: SCROLLBAR_WIDTH / 2,
@@ -49,9 +55,9 @@ export function createScrollableText(
 
     const scrollbarThumb = new Konva.Rect({
         x: scrollbarX,
-        y,
+        y: scrollbarY,
         width: SCROLLBAR_WIDTH,
-        height,
+        height: trackHeight,
         fill: '#888888',
         opacity: 0.6,
         cornerRadius: SCROLLBAR_WIDTH / 2,
@@ -79,21 +85,21 @@ export function createScrollableText(
     group.on('touchend.multiTouchGuard touchcancel.multiTouchGuard', guardDragForTouches);
 
     function updateScrollbar() {
-        const textHeight = textNode.height();
-        const isScrollable = textHeight > height;
-
+        const textHeight = textNode.height() - TEXT_PADDING_TOP;
+        const isScrollable = textHeight > trackHeight;
 
         scrollbarTrack.visible(isScrollable);
         scrollbarThumb.visible(isScrollable);
 
         if (!isScrollable) return;
 
-        const thumbHeight = Math.max((height / textHeight) * height, 20); // 20px min so it stays grabbable/visible
-        const maxThumbTravel = height - thumbHeight;
+        const thumbHeight = Math.max((trackHeight / (textHeight + TEXT_PADDING_TOP)) * trackHeight, 20);
+        const maxThumbTravel = trackHeight - thumbHeight;
 
-        const minY = -(textHeight - height);
-        const scrollProgress = minY !== 0 ? textNode.y() / minY : 0; // 0 = top, 1 = bottom
-        const thumbY = y + scrollProgress * maxThumbTravel;
+        const minY = -(textHeight - trackHeight) + TEXT_PADDING_TOP;
+        const scrollRange = TEXT_PADDING_TOP - minY;
+        const scrollProgress = scrollRange !== 0 ? (TEXT_PADDING_TOP - textNode.y()) / scrollRange : 0;
+        const thumbY = scrollbarY + scrollProgress * maxThumbTravel;
 
         scrollbarThumb.height(thumbHeight);
         scrollbarThumb.y(thumbY);
@@ -113,15 +119,19 @@ export function createScrollableText(
         }, 800);
     }
 
-    textGroup.on('wheel', (e) => {
-        e.evt.preventDefault();
-        const textHeight = textNode.height();
-        const newY = textNode.y() - e.evt.deltaY * 0.5;
-        const minY = -(textHeight - height);
-        textNode.y(Math.max(minY, Math.min(0, newY)));
+    function scrollBy(delta: number) {
+        const textHeight = textNode.height() - TEXT_PADDING_TOP;
+        const newY = textNode.y() - delta;
+        const minY = -(textHeight - trackHeight) + TEXT_PADDING_TOP;
+        textNode.y(Math.max(minY, Math.min(TEXT_PADDING_TOP, newY)));
         updateScrollbar();
         flashScrollbar();
         layer.batchDraw();
+    }
+
+    textGroup.on('wheel', (e) => {
+        e.evt.preventDefault();
+        scrollBy(e.evt.deltaY * 0.5);
     });
 
     let lastTouchY: number | null = null;
@@ -138,13 +148,7 @@ export function createScrollableText(
         const currentY = (e.evt.touches[0].clientY + e.evt.touches[1].clientY) / 2;
         const delta = lastTouchY !== null ? lastTouchY - currentY : 0;
         lastTouchY = currentY;
-        const textHeight = textNode.height();
-        const newY = textNode.y() - delta;
-        const minY = -(textHeight - height);
-        textNode.y(Math.max(minY, Math.min(0, newY)));
-        updateScrollbar();
-        flashScrollbar();
-        layer.batchDraw();
+        scrollBy(delta);
     });
 
     textGroup.on('touchend', () => {
