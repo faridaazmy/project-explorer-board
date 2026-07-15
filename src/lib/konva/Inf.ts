@@ -169,9 +169,7 @@ function toggleInfoPanel(
     });
 
     closeBtn.on('click tap', () => {
-        group.destroy();
-        infoPanel = null;
-        layer.batchDraw();
+        closeInfoPanel(layer);
     });
 
     group.add(rect);
@@ -184,4 +182,12 @@ function toggleInfoPanel(
     layer.batchDraw();
 
     infoPanel = group;
+}
+
+export function closeInfoPanel(layer: Konva.Layer) {
+    if (infoPanel) {
+        infoPanel.destroy();
+        infoPanel = null;
+        layer.batchDraw
+    }
 }

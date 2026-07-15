@@ -2,7 +2,7 @@ import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
-import { createInfoButton } from './Inf';
+import { createInfoButton, closeInfoPanel } from './Inf';
 import { createPopup, closeAllPopups } from './popup';
 import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
 import { attachAutoIdle } from './canvasAutoIdle';
@@ -250,6 +250,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     closeGreen();
     closePink();
     closeYellow();
+    closeInfoPanel(layer);
 
     setTimeout(() => {
       groups.forEach(({ konvaGroup }) => {
@@ -293,7 +294,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.shiftKey && !e.repeat) downloadEventLogAsCSV();
   });
 
-  autoIdle = attachAutoIdle(stage, layer, () => state, returnToIdle);
+  autoIdle = attachAutoIdle(stage, uiLayer,() => state, returnToIdle);
 
   layer.batchDraw();
   return { stage, layer };

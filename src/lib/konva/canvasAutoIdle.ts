@@ -3,7 +3,12 @@ import Konva from 'konva';
 const IDLE_BEFORE_WARNING_MS = 30000;   // How long the canvas waits before warning appears
 const COUNTDOWN_SECONDS = 10;
 
-export function attachAutoIdle(stage: Konva.Stage, layer: Konva.Layer, getState: () => 'idle' | 'separated', returnToIdle: () => void) {
+export function attachAutoIdle(
+    stage: Konva.Stage, 
+    uiLayer: Konva.Layer, 
+    getState: () => 'idle' | 'separated', 
+    returnToIdle: () => void
+) {
     let idleTimeout: ReturnType<typeof setTimeout> | null = null;
     let countdownInterval: ReturnType<typeof setInterval> | null = null;
     let overlay: Konva.Group | null = null;
@@ -19,7 +24,7 @@ export function attachAutoIdle(stage: Konva.Stage, layer: Konva.Layer, getState:
         if (overlay) {
             overlay.destroy();
             overlay = null;
-            layer.batchDraw();
+            uiLayer.batchDraw();
         }
     };
 
@@ -62,9 +67,9 @@ export function attachAutoIdle(stage: Konva.Stage, layer: Konva.Layer, getState:
 
         overlay.add(background);
         overlay.add(text);
-        layer.add(overlay);
+        uiLayer.add(overlay);
         overlay.moveToTop();
-        layer.batchDraw();
+        uiLayer.batchDraw();
 
         overlay.on('click tap', (e) => {
             e.cancelBubble = true;
@@ -87,7 +92,7 @@ export function attachAutoIdle(stage: Konva.Stage, layer: Konva.Layer, getState:
             }
 
             text.text(`Returning to overview in ${secondsLeft}s\nTap anywhere to stay`);
-            layer.batchDraw();
+            uiLayer.batchDraw();
         }, 1000);
     };
 
