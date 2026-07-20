@@ -1,6 +1,6 @@
 <script lang="ts">
     import { loadProjects } from '$lib/data/projects';
-    import { createCanvas } from '$lib/konva/createCanvas';
+    import { createCanvas } from '$lib/website/createCanvas';
     import { onMount } from 'svelte';
     
     let container: HTMLDivElement | null = null;

@@ -1,11 +1,11 @@
-import type { Project } from '$lib/data/projects';
+import type { Project } from '../data/projects';
 import Konva from 'konva';
-import type { BadgeType } from './badge';
-import { normalizeType } from './badge_2';
-import { createInfoButton, closeInfoPanel } from './Inf';
-import { createPopup, closeAllPopups } from './popup';
-import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
-import { attachAutoIdle } from './canvasAutoIdle';
+import type { BadgeType } from '../popupRelated/badge';
+import { normalizeType } from '../popupRelated/badge_2';
+import { createInfoButton, closeInfoPanel } from './infoButton';
+import { createPopup, closeAllPopups } from '../popupRelated/popup';
+import { logProjectClick, downloadEventLogAsCSV } from '../data/eventLog';
+import { attachAutoIdle } from '../timer/canvasAutoIdle';
 
 const imageCache = new Map<string, HTMLImageElement>();
 const thumbnailCache = new Map<string, HTMLCanvasElement>();
@@ -595,24 +595,6 @@ function createInnerTriangles(
     container.add(triangle);
     result.push(triangle);
 
-    /*if (project) {
-      const label = new Konva.Text({
-        x: triangleCenterX,
-        y: triangleCenterY,
-        rotation: textRotation,
-        offsetX: 35,
-        offsetY: 5,
-        text: project.title,
-        fontSize: 10,
-        width: 70,
-        align: 'center',
-        fill: 'black',
-        listening: false
-      });
-      container.add(label);
-      result.push(label);
-    }*/
-
     if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
@@ -741,24 +723,6 @@ function createOuterTriangles(
 
       });
     });
-
-    /*if (project) {
-      const label = new Konva.Text({
-        x: triangleCenterX,
-        y: triangleCenterY,
-        rotation: textRotation,
-        offsetX: 35,
-        offsetY: 5,
-        text: project.title,
-        fontSize: 10,
-        width: 70,
-        align: 'center',
-        fill: 'black',
-        listening: false
-      });
-      container.add(label);
-      result.push(label);
-    }*/
 
     if (project) {
       const layer = container.getLayer();
@@ -899,13 +863,7 @@ async function loadThumbnailImage(src: string): Promise<HTMLCanvasElement> {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   thumbnailCache.set(src, canvas);
   return canvas;
-
-
-
 }
-
-
-
 
 function crop(image: HTMLImageElement | HTMLCanvasElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
   const imageRatio = image.width / image.height;
@@ -930,57 +888,6 @@ function crop(image: HTMLImageElement | HTMLCanvasElement, targetWidth: number, 
     height: cropHeight
   };
 }
-
-/*
-async function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]){
-    const image = await loadImage(project.teaser_image);
-
-    const xs = [points[0], points[2], points[4]];
-    const ys = [points[1], points[3], points[5]];
-
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-
-    const width = maxX - minX;
-    const height = maxY - minY;
-
-    const group = new Konva.Group({
-        clipFunc: (ctx) => {
-            ctx.beginPath();
-            ctx.moveTo(points[0], points[1]);
-            ctx.lineTo(points[2], points[3]);
-            ctx.lineTo(points[4], points[5]);
-            ctx.closePath();
-        }
-    });
-
-    const croppedImage = crop(image, width, height, 0.5, 0);
-    
-    const konvaImage = new Konva.Image({
-        image,
-        x: minX,
-        y: minY,
-        width,
-        height, 
-        crop: croppedImage
-    });
-
-    group.add(konvaImage);
-    container.add(group);
-
-    const outline = new Konva.Line({
-        points,
-        closed: true,
-        stroke: 'black',
-        strokeWidth: 2,
-        listening: false
-      });
-    container.add(outline);
-
-    layer.batchDraw();
-}*/
 
 function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]): { nodes: Konva.Node[]; ready: Promise<void> } {
   const imgGroup = new Konva.Group({
@@ -1086,8 +993,8 @@ const topicStyles = {
   PHYS_COMP: { label: 'Physical Computing', fill: "#22b573", stroke: '#006a50' },
   AI: { label: 'AI', fill: "#ff9e28", stroke: '#b77500' },
   Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004' },
-
 }
+
 type TopicKey = keyof typeof topicStyles;
 
 type LegendItem = {
@@ -1110,7 +1017,6 @@ function getProjectTopicKeys(project: Project): TopicKey[] {
   if (technologies.includes('AI')) topics.push('AI');
 
   return topics.length > 0 ? topics : ['Other'];   // If no topics are found, return 'Other'
-  
 }
 
 function createTopicCornerTriangles(container: Konva.Container, points: number[], project: Project): Konva.Node[] {
@@ -1166,7 +1072,6 @@ function createTopicCornerTriangles(container: Konva.Container, points: number[]
 function createTopicLegend(container: Konva.Container, positions: {x: number, y: number} [], outerSides: number[][], radius: number, items: LegendItem[]): Konva.Node[] {
   const result: Konva.Node[] = [];
   
-
   items.forEach(({ topic, octagonIndex, side, edge = 'A', position = 0.3, gap = 40}) => {
     const pos = positions[octagonIndex];
     if (!pos) return;

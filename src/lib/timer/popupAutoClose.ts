@@ -1,5 +1,5 @@
 import Konva from 'konva';
-import { removePopup } from './popup';
+import { removePopup } from '../popupRelated/popup';
 
 const IDLE_BEFORE_WARNING_MS = 20000;   // How long popup waits before warning appears
 const COUNTDOWN_SECONDS = 5;
