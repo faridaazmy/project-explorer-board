@@ -4,7 +4,7 @@ import type { Project } from '../data/projects';
 const imageCache = new Map<string, HTMLImageElement>();
 const thumbnailCache = new Map<string, HTMLCanvasElement>();
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   const cachedImage = imageCache.get(src);
 
   if (cachedImage) {
