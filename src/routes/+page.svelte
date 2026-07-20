@@ -19,6 +19,22 @@
 </script>
 
 <style> 
+  @font-face {
+    font-family: 'Signika';
+    src: url('/fonts/Signika-Bold.ttf') format('ttf');
+    font-weight: 700;
+    font-style: bold;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Signika';
+    src: url('/fonts/Signika-Light.ttf') format('ttf');
+    font-weight: 300;
+    font-style: light;
+    font-display: swap;
+  }
+
   :global(html),
   :global(body){ margin: 0; }
   div {

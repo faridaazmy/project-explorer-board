@@ -1,14 +1,21 @@
+import photo from '$lib/assets/iml.png';
+import { downloadEventLogAsCSV, logProjectClick } from '$lib/data/eventLog';
 import type { Project } from '$lib/data/projects';
 import Konva from 'konva';
 import type { BadgeType } from './badge';
 import { normalizeType } from './badge_2';
-import { createInfoButton, closeInfoPanel } from './Inf';
-import { createPopup, closeAllPopups } from './popup';
-import { logProjectClick, downloadEventLogAsCSV } from '$lib/data/eventLog';
 import { attachAutoIdle } from './canvasAutoIdle';
+import { closeInfoPanel, createInfoButton } from './Inf';
+import { closeAllPopups, createPopup } from './popup';
 
 const imageCache = new Map<string, HTMLImageElement>();
 const thumbnailCache = new Map<string, HTMLCanvasElement>();
+
+const multiTouchAction = new WeakMap<Konva.Node, () => void>();
+function addMultiTouchAction(node: Konva.Node, action: () => void) {
+  multiTouchAction.set(node, action);
+  node.on('click tap', action);
+}
 
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
@@ -23,31 +30,58 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const uiLayer = new Konva.Layer();
   stage.add(uiLayer);
 
-  const title = new Konva.Text({
-    x: 25,
-    y: 15,
-    width: stage.width(),
-    text: 'Research Projects',
-    fontSize: 80,
-    font: 'Arial Black, sans-serif',
-    fontStyle: 'bold',
-    fill: 'black',
-    align: 'left'
+  Promise.all([
+    document.fonts.load('700 80px Signika'),
+    document.fonts.load('300 50px Signika'),
+  ]).then(() => {
+    const title = new Konva.Text({
+      x: 25,
+      y: 15,
+      width: stage.width(),
+      text: 'Research Projects',
+      fontSize: 80,
+      letterSpacing: 10,
+      fontFamily: 'Arial, sans-serif',
+      fontStyle: '700',
+      fill: '#446090',
+      align: 'center',
+      shadowColor: '#446090',
+      shadowBlur: 10,
+      shadowOffset: { x: 5, y: 5 },
+      shadowOpacity: 0.5,
+
+    });
+
+    const subtitle = new Konva.Text({
+      x: 25,
+      y: 100,
+      width: stage.width(),
+      text: 'Explore the research projects of the Interactive Media Lab Dresden',
+      fontSize: 50,
+      fontFamily: 'Arial, sans-serif',
+      fontWeight: '300',
+      fill: '#446090',
+      align: 'center'
+    });
+
+    uiLayer.add(title);
+    uiLayer.add(subtitle);
   });
 
-  const subtitle = new Konva.Text({
-    x: 25,
-    y: 95,
-    width: stage.width(),
-    text: 'An overview of the research projects of the Interactive Media Lab Dresden',
-    fontSize: 50,
-    font: 'Arial Black, sans-serif',
-    fill: 'black',
-    align: 'left'
-  });
+  loadImage(photo).then((imageObj) => {
+      const scale = 0.3;
+      const konvaImage = new Konva.Image({
+        x: 20,
+        y:20, 
+        image: imageObj,
+        width: imageObj.width * scale,
+        height: imageObj.height * scale,
+        listening: false,   
+      });
 
-  uiLayer.add(title);
-  uiLayer.add(subtitle);
+      uiLayer.add(konvaImage);
+      uiLayer.batchDraw();
+  });
 
   createInfoButton(uiLayer, stage, {
     x: stage.width() - 70,
@@ -274,6 +308,19 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.touches.length > previousTouchCount) {
       previousTouchCount = e.touches.length
     }
+
+    const rect = stage.container().getBoundingClientRect();
+
+    for (const touch of Array.from(e.changedTouches)) {
+      const target = stage.getIntersection({
+        x: touch.clientX - rect.left,
+        y: touch.clientY - rect.top
+      });
+
+      const action = target ? multiTouchAction.get(target) : undefined;
+      action?.();
+    }
+
     e.preventDefault();
   }, { passive: false });
 
@@ -383,8 +430,8 @@ function createOctagonGroup(
       return triangles;
     });
 
-    octagons.forEach(octagon => octagon.on('click tap', openAll));
-    closedTriangles.forEach(triangles => triangles.on('click tap', openAll));
+    octagons.forEach(octagon => addMultiTouchAction(octagon, openAll));
+    closedTriangles.forEach(triangles => addMultiTouchAction(triangles, openAll));
 
     groupShapes.push(...buildLabel(false));
 
