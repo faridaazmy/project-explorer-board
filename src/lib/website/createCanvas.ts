@@ -1,15 +1,15 @@
 import photo from '$lib/assets/iml.png';
-import { downloadEventLogAsCSV, logProjectClick } from '$lib/data/eventLog';
-import type { Project } from '$lib/data/projects';
+import type { Project } from '../data/projects';
 import Konva from 'konva';
-import type { BadgeType } from './badge';
-import { normalizeType } from './badge_2';
-import { attachAutoIdle } from './canvasAutoIdle';
-import { closeInfoPanel, createInfoButton } from './Inf';
-import { closeAllPopups, createPopup } from './popup';
-
-const imageCache = new Map<string, HTMLImageElement>();
-const thumbnailCache = new Map<string, HTMLCanvasElement>();
+import type { BadgeType } from '../popupRelated/badge';
+import { normalizeType } from '../popupRelated/badge_2';
+import { createInfoButton, closeInfoPanel } from './infoButton';
+import { createPopup, closeAllPopups } from '../popupRelated/popup';
+import { logProjectClick, downloadEventLogAsCSV } from '../data/eventLog';
+import { attachAutoIdle } from '../timer/canvasAutoIdle';
+import { loadImage, preloadProjectImages, addImageToTriangle } from './images';
+import type { LegendItem } from './legend';
+import { createTopicLegend, createTopicCornerTriangles } from './legend';
 
 const multiTouchAction = new WeakMap<Konva.Node, () => void>();
 function addMultiTouchAction(node: Konva.Node, action: () => void) {
@@ -642,24 +642,6 @@ function createInnerTriangles(
     container.add(triangle);
     result.push(triangle);
 
-    /*if (project) {
-      const label = new Konva.Text({
-        x: triangleCenterX,
-        y: triangleCenterY,
-        rotation: textRotation,
-        offsetX: 35,
-        offsetY: 5,
-        text: project.title,
-        fontSize: 10,
-        width: 70,
-        align: 'center',
-        fill: 'black',
-        listening: false
-      });
-      container.add(label);
-      result.push(label);
-    }*/
-
     if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
@@ -789,24 +771,6 @@ function createOuterTriangles(
       });
     });
 
-    /*if (project) {
-      const label = new Konva.Text({
-        x: triangleCenterX,
-        y: triangleCenterY,
-        rotation: textRotation,
-        offsetX: 35,
-        offsetY: 5,
-        text: project.title,
-        fontSize: 10,
-        width: 70,
-        align: 'center',
-        fill: 'black',
-        listening: false
-      });
-      container.add(label);
-      result.push(label);
-    }*/
-
     if (project) {
       const layer = container.getLayer();
       if (!layer) continue;
@@ -821,7 +785,7 @@ function createOuterTriangles(
   return result;
 }
 
-function getOctagonVertices(centerX: number, centerY: number, radius: number) {
+export function getOctagonVertices(centerX: number, centerY: number, radius: number) {
   const sides = 8;
   const vertices = [];
 
@@ -893,191 +857,13 @@ function createClosedTriangles(
   return result;
 }
 
+// Changes the color of the closed triangles so that they match their insides
 function shadeColor(color: string, percent: number) {
   const num = parseInt(color.replace('#', ''), 16);   // 16 because the number is in hexadecimal
   const r = Math.min(255, Math.max(0, (num >> 16) + percent));   // Right shift so we get only the first 8 bits (R)
   const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + percent));   // Shifts right by 8 bits and removes the red bits
   const b = Math.min(255, Math.max(0, (num & 0xff) + percent));   // Removes the red and green bits
   return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  const cachedImage = imageCache.get(src);
-
-  if (cachedImage) {
-    return Promise.resolve(cachedImage);
-  }
-
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-
-    image.onload = () => {
-      imageCache.set(src, image);
-      resolve(image);
-    };
-
-    image.onerror = reject;
-    image.src = src;
-  });
-}
-
-async function loadThumbnailImage(src: string): Promise<HTMLCanvasElement> {
-  const cachedThumbnail = thumbnailCache.get(src);
-
-  if (cachedThumbnail){
-    return cachedThumbnail;
-  }
-
-  const image = await loadImage(src);
-
-  const maxWidth = 400;
-  const maxHeight = 300;
-  const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);   // Scale down if the image is larger than the max dimensions
-
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Failed to get canvas context');
-  }
-
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  thumbnailCache.set(src, canvas);
-  return canvas;
-
-
-
-}
-
-
-
-
-function crop(image: HTMLImageElement | HTMLCanvasElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
-  const imageRatio = image.width / image.height;
-  const targetRatio = targetWidth / targetHeight;
-
-  let cropWidth = image.width;
-  let cropHeight = image.height;
-
-  if (imageRatio > targetRatio) {
-    cropWidth = image.height * targetRatio;
-  } else {
-    cropHeight = image.width / targetRatio;
-  }
-
-  const cropX = (image.width - cropWidth) * focusX;
-  const cropY = (image.height - cropHeight) * focusY;
-
-  return {
-    x: cropX,
-    y: cropY,
-    width: cropWidth,
-    height: cropHeight
-  };
-}
-
-/*
-async function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]){
-    const image = await loadImage(project.teaser_image);
-
-    const xs = [points[0], points[2], points[4]];
-    const ys = [points[1], points[3], points[5]];
-
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-
-    const width = maxX - minX;
-    const height = maxY - minY;
-
-    const group = new Konva.Group({
-        clipFunc: (ctx) => {
-            ctx.beginPath();
-            ctx.moveTo(points[0], points[1]);
-            ctx.lineTo(points[2], points[3]);
-            ctx.lineTo(points[4], points[5]);
-            ctx.closePath();
-        }
-    });
-
-    const croppedImage = crop(image, width, height, 0.5, 0);
-    
-    const konvaImage = new Konva.Image({
-        image,
-        x: minX,
-        y: minY,
-        width,
-        height, 
-        crop: croppedImage
-    });
-
-    group.add(konvaImage);
-    container.add(group);
-
-    const outline = new Konva.Line({
-        points,
-        closed: true,
-        stroke: 'black',
-        strokeWidth: 2,
-        listening: false
-      });
-    container.add(outline);
-
-    layer.batchDraw();
-}*/
-
-function addImageToTriangle(container: Konva.Container, layer: Konva.Layer, project: Project, points: number[]): { nodes: Konva.Node[]; ready: Promise<void> } {
-  const imgGroup = new Konva.Group({
-    listening: false,
-    clipFunc: (ctx) => {
-      ctx.beginPath();
-      ctx.moveTo(points[0], points[1]);
-      ctx.lineTo(points[2], points[3]);
-      ctx.lineTo(points[4], points[5]);
-      ctx.closePath();
-    }
-  });
-
-  const outline = new Konva.Line({
-    points,
-    closed: true,
-    stroke: 'black',
-    strokeWidth: 2,
-    listening: false
-  });
-
-  container.add(imgGroup);
-  container.add(outline);
-
-  // Fill image asynchronously but nodes are already tracked
-  const ready = loadThumbnailImage(project.teaser_image).then(image => {
-    const xs = [points[0], points[2], points[4]];
-    const ys = [points[1], points[3], points[5]];
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(...ys), maxY = Math.max(...ys);
-    const width = maxX - minX, height = maxY - minY;
-    const croppedImage = crop(image, width, height, 0.5, 0);
-    const konvaImage = new Konva.Image({
-      image, x: minX, y: minY, width, height, crop: croppedImage
-    });
-    imgGroup.add(konvaImage);
-    imgGroup.cache();
-  }).catch(() => {});
-
-  return { nodes: [imgGroup, outline], ready };
-}
-
-function preloadProjectImages(projects: Project[]) {
-  projects.forEach(project => {
-    if (project.teaser_image) {
-      loadThumbnailImage(project.teaser_image).catch(() => {
-        console.warn(`Failed to load image for project ${project.title}`);
-      });
-    }
-  });
 }
 
 function createCurvedLabel(
@@ -1122,179 +908,6 @@ function createCurvedLabel(
 
     container.add(label);
     result.push(label);
-  });
-
-  return result;
-}
-
-const topicStyles = {
-  AR: { label: 'AR', fill: "#46adf5", stroke: '#463ef5' },
-  VR: { label: 'VR', fill: "#d27fff", stroke: '#60007f' },
-  PHYS_COMP: { label: 'Physical Computing', fill: "#22b573", stroke: '#006a50' },
-  AI: { label: 'AI', fill: "#ff9e28", stroke: '#b77500' },
-  Other: { label: 'Other', fill: "#ff534f", stroke: '#aa0004' },
-
-}
-type TopicKey = keyof typeof topicStyles;
-
-type LegendItem = {
-  topic: TopicKey;
-  octagonIndex: number;
-  side: number;
-  edge?: 'A' | 'B';
-  position?: number;
-  gap?: number;
-}
-
-function getProjectTopicKeys(project: Project): TopicKey[] {
-  const technologies = project.gen_technologies?.split(',') ?? [];
-
-  const topics: TopicKey[] = [];
-
-  if (technologies.includes('AR')) topics.push('AR');
-  if (technologies.includes('VR')) topics.push('VR');
-  if (technologies.includes('PHYS_COMP')) topics.push('PHYS_COMP');
-  if (technologies.includes('AI')) topics.push('AI');
-
-  return topics.length > 0 ? topics : ['Other'];   // If no topics are found, return 'Other'
-  
-}
-
-function createTopicCornerTriangles(container: Konva.Container, points: number[], project: Project): Konva.Node[] {
-  const topics = getProjectTopicKeys(project).slice(0, 3);
-  const result: Konva.Node[] = [];
-
-  const corners = [
-    { x: points[0], y: points[1] },   // Corner 1
-    { x: points[2], y: points[3] },   // Corner 2
-    { x: points[4], y: points[5] }    // Corner 3
-  ];
-
-  const size = 65;
-
-  topics.forEach((topic, index) => {
-    const corner = corners[index];
-    const style = topicStyles[topic];
-
-    const otherCornerA = corners[(index + 1) % 3];
-    const otherCornerB = corners[(index + 2) % 3];
-
-    const distanceToA = Math.hypot(otherCornerA.x - corner.x, otherCornerA.y - corner.y);
-    const distanceToB = Math.hypot(otherCornerB.x - corner.x, otherCornerB.y - corner.y);
-
-    const pointA = {
-      x: corner.x + (otherCornerA.x - corner.x) * (size / distanceToA),
-      y: corner.y + (otherCornerA.y - corner.y) * (size / distanceToA)
-    };
-
-    const pointB = {
-      x: corner.x + (otherCornerB.x - corner.x) * (size / distanceToB),
-      y: corner.y + (otherCornerB.y - corner.y) * (size / distanceToB)
-    };
-
-    const marker = new Konva.Line({
-      points: [corner.x, corner.y, pointA.x, pointA.y, pointB.x, pointB.y],
-      closed: true,
-      fill: style.fill,
-      stroke: style.stroke,
-      strokeWidth: 1.5,
-      opacity: 0.75,
-      listening: false
-    });
-
-    container.add(marker);
-    result.push(marker);
-
-  });
-
-  return result;
-}
-
-function createTopicLegend(container: Konva.Container, positions: {x: number, y: number} [], outerSides: number[][], radius: number, items: LegendItem[]): Konva.Node[] {
-  const result: Konva.Node[] = [];
-  
-
-  items.forEach(({ topic, octagonIndex, side, edge = 'A', position = 0.3, gap = 40}) => {
-    const pos = positions[octagonIndex];
-    if (!pos) return;
-    if(!outerSides[octagonIndex].includes(side)) return;
-
-    const vertices = getOctagonVertices(pos.x, pos.y, radius);
-    const current = vertices[side];
-    const next = vertices[(side + 1) % vertices.length];
-
-    const mx = (current.x + next.x) / 2;
-    const my = (current.y + next.y) / 2;
-
-    const dx = mx - pos.x;
-    const dy = my - pos.y;
-    const len = Math.hypot(dx, dy);
-
-    const ux = dx / len;
-    const uy = dy / len;
-
-    const tip = {
-      x: mx + ux * radius,
-      y: my + uy * radius
-    };
-
-    const edgeStart = edge === 'A' ? current : next;
-    const edgeEnd = tip;
-
-    //Point along that edge where legend is placed (position=0 is the edge vertex, position=1 is the tip)
-    const px = edgeStart.x + (edgeEnd.x - edgeStart.x) * position;
-    const py = edgeStart.y + (edgeEnd.y - edgeStart.y) * position;
-
-    //Direction of the edge, for rotating the label 
-    let edgeDx = edgeEnd.x - edgeStart.x;
-    let edgeDy = edgeEnd.y - edgeStart.y;
-    const edgeLen = Math.hypot(edgeDx, edgeDy);
-    edgeDx /= edgeLen;
-    edgeDy /= edgeLen;
-
-    // Perpendicular direction to the edge, for placing the label outside the triangle
-    let perpX = -edgeDy;
-    let perpY = edgeDx;
-    const outX = px - pos.x;
-    const outY = py - pos.y;
-    if (perpX * outX + perpY * outY < 0) {
-      perpX = -perpX;
-      perpY = -perpY;
-    }
-
-    const legendX = px + perpX * gap;   
-    const legendY = py + perpY * gap;  
-
-    let angleDeg = (Math.atan2(edgeDy, edgeDx) * 180 / Math.PI);   
-    if (angleDeg > 90 || angleDeg < -90) angleDeg += 180;
-    
-    const style = topicStyles[topic];
-    
-    //Legend circle and text 
-    const circle = new Konva.Circle({
-      x: legendX,
-      y: legendY,
-      radius: 13,
-      fill: style.fill,
-      stroke: style.stroke,
-      strokeWidth: 2,
-    });
-
-    const text = new Konva.Text({
-      x: legendX ,
-      y: legendY ,
-      text: style.label,
-      fontSize: 30,
-      fontFamily: 'Arial, sans-serif',
-      rotation: angleDeg,
-      offsetX: -20,
-      offsetY: 15,
-      fill: 'black',
-      listening: false
-    });
-
-    container.add(circle,text);
-    result.push(circle, text);
   });
 
   return result;

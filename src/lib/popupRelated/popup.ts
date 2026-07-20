@@ -5,7 +5,7 @@ import { createBadge, type BadgeType } from './badge';
 import { createTechBadges, type Badge_2_Type } from './badge_2';
 //import { type Badge_2_Type } from './badge_2';
 import { createScrollableText } from './scrollableText';
-import { attachAutoClose } from './popupAutoClose';
+import { attachAutoClose } from '../timer/popupAutoClose';
 
 const popups: Konva.Group[] = [];
 
