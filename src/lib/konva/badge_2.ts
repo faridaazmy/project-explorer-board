@@ -45,19 +45,19 @@ export function createTechBadges(
     const typeArray = Array.isArray(types) ? types : [types];
     const uniqueTypes = [...new Set(typeArray)];
 
-    const height = 18;
-    const gap = 4;
+    const height = 30;
+    const gap = 5;
 
     const BADGE_WIDTHS: Record<Badge_2_Type, number> = {
-        AR: 70,
-        VR: 70,
-        PHYS_COMP: 110,
-        AI: 70,
-        Other: 70,
-        TOUCH: 70,
+        AR: 50,
+        VR: 50,
+        PHYS_COMP: 165,
+        AI: 50,
+        Other: 60,
+        TOUCH: 60,
         MOBILE: 70,
-        LARGE_DISPL: 110,
-        DESKTOP: 70,
+        LARGE_DISPL: 120,
+        DESKTOP: 80,
     };
 
 
@@ -84,7 +84,7 @@ export function createTechBadges(
         group.add(new Konva.Text({
             x: offsetX, y, width, height,
             text: label,
-            fontSize: 12,
+            fontSize: 16,
             fill: colors.text,
             align: 'center',
             verticalAlign: 'middle',

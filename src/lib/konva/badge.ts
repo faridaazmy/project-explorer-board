@@ -17,8 +17,8 @@ export function createBadge(
 ) {
     const colors = BADGE_COLORS[type];
     const label = type.charAt(0).toUpperCase() + type.slice(1);
-    const width = 70;
-    const height = 18;
+    const width = 90;
+    const height = 30;
 
     const pill = new Konva.Rect({
         x,
@@ -38,7 +38,7 @@ export function createBadge(
         width,
         height,
         text: label,
-        fontSize: 12,
+        fontSize: 16,
         fill: colors.text,
         align: 'center',
         verticalAlign: 'middle',
