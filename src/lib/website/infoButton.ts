@@ -10,6 +10,7 @@ export type InfoButtonOptions = {
 
 const DEFAULT_TITLE = 'About this page';
 
+// Text inside the info button
 const DEFAULT_LINES = [
     'Tap anywhere to start exploring.',
     'Tap further to open the grouped categories and to see the research projects',
@@ -17,7 +18,7 @@ const DEFAULT_LINES = [
     'You can move the pop-ups, drag its text with 2 fingers and close it with the "X" button.',
     'To close the grouped category, simply tap around the respective shape.',
     'To go back to the start, tap the screen with 3 fingers.',
-    'This interactive Website was made by Farida Azmy, Pilar Crespo and Nicole Schmelzer :)'
+    'This website was created for the Medieninforkatik Projekt SS26 by Farida Azmy, Pilar Crespo and Nicole Schmelzer :)'
 ];
 
 let infoPanel: Konva.Group | null = null;
@@ -110,7 +111,7 @@ function toggleInfoPanel(
 
     const PANEL_WIDTH = 700;
     const PADDING = 16;
-    const LINE_HEIGHT = 20;
+    const LINE_HEIGHT = 28;
     const TITLE_HEIGHT = 28;
     const PANEL_HEIGHT = TITLE_HEIGHT + lines.length * LINE_HEIGHT + PADDING * 24; //das muss dann aber geändert werden, damit height höher ist 
 
