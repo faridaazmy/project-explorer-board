@@ -30,43 +30,38 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const uiLayer = new Konva.Layer();
   stage.add(uiLayer);
 
-  Promise.all([
-    document.fonts.load('700 80px Signika'),
-    document.fonts.load('300 50px Signika'),
-  ]).then(() => {
-    const title = new Konva.Text({
-      x: 25,
-      y: 15,
-      width: stage.width(),
-      text: 'Research Projects',
-      fontSize: 80,
-      letterSpacing: 10,
-      fontFamily: 'Arial, sans-serif',
-      fontStyle: '700',
-      fill: '#446090',
-      align: 'center',
-      shadowColor: '#446090',
-      shadowBlur: 10,
-      shadowOffset: { x: 5, y: 5 },
-      shadowOpacity: 0.5,
-
-    });
-
-    const subtitle = new Konva.Text({
-      x: 25,
-      y: 100,
-      width: stage.width(),
-      text: 'Explore the research projects of the Interactive Media Lab Dresden',
-      fontSize: 50,
-      fontFamily: 'Arial, sans-serif',
-      fontWeight: '300',
-      fill: '#446090',
-      align: 'center'
-    });
-
-    uiLayer.add(title);
-    uiLayer.add(subtitle);
+  const title = new Konva.Text({
+    x: 25,
+    y: 15,
+    width: stage.width(),
+    text: 'Research Projects',
+    fontSize: 80,
+    letterSpacing: 10,
+    fontFamily: 'Arial, sans-serif',
+    fontStyle: '700',
+    fill: '#446090',
+    align: 'center',
+    shadowColor: '#446090',
+    shadowBlur: 10,
+    shadowOffset: { x: 5, y: 5 },
+    shadowOpacity: 0.5,
   });
+
+  const subtitle = new Konva.Text({
+    x: 25,
+    y: 100,
+    width: stage.width(),
+    text: 'Explore the research projects of the Interactive Media Lab Dresden',
+    fontSize: 50,
+    fontFamily: 'Arial, sans-serif',
+    fontWeight: '300',
+    fill: '#446090',
+    align: 'center'
+  });
+
+  uiLayer.add(title);
+  uiLayer.add(subtitle);
+
 
   loadImage(photo).then((imageObj) => {
       const scale = 0.3;
