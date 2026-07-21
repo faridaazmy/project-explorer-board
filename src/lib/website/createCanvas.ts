@@ -62,7 +62,6 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   uiLayer.add(title);
   uiLayer.add(subtitle);
 
-
   loadImage(photo).then((imageObj) => {
       const scale = 0.3;
       const konvaImage = new Konva.Image({
@@ -120,6 +119,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     y: pinkStart.y + 2 * apothem * Math.sin(sideAngle(0))
   };
 
+  // Where the octagons land in state separated
   const separatedPositions = {
     green: { x: 600, y: 770 },
     pink: { x: 2600, y: 800 },
@@ -330,7 +330,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.touches.length === 0) previousTouchCount = 0;
   }, { passive: false });
 
-  // Just so i can see if the function works
+  // Also clicking on "ESC" would return the octagons back to idle mode
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') returnToIdle();
     if (e.shiftKey && !e.repeat) downloadEventLogAsCSV();
@@ -347,16 +347,16 @@ function createOctagonGroup(
   layer: Konva.Layer,
   uiLayer: Konva.Layer,
   config: {
-    startX: number,
-    startY: number,
-    radius: number,
+    startX: number,   // Where the first octagon starts at x
+    startY: number,   // Where the first octagon starts at y
+    radius: number,   // How big the octagons are
     color: string,
     projects: Project[],
-    connections: number[],
-    outerSides: number[][],
-    glowSides: number[][],
-    labelText: string,
-    angleOffset: number,
+    connections: number[],   // To which side each octagon is connected to the next one, the array should contain n-1 contents if there are n octagons
+    outerSides: number[][],   // Which outer triangle can open, the array should contain n amount of arrays if there are n octagons
+    glowSides: number[][],   // Sides that need extra glow because they don't have outer triangles nor a connection
+    labelText: string,   // Funding category for the label
+    angleOffset: number,   // Determines position around octagon (for the label)
     flipArc: boolean,
     legendItems: LegendItem[],
   },
@@ -463,7 +463,7 @@ function createOctagonGroup(
       groupShapes.push(...inner, ...outer);
     });
 
-    //legend 
+    // Legend 
     const legendNodes = createTopicLegend(
       konvaGroup,
       positions,
@@ -524,7 +524,6 @@ function createOctagonGroup(
           shadowOpacity: 1,
           shadowEnabled: true,
         });
-        //glowLine.cache();
         glowGroup.add(glowLine);
       });
     });
@@ -542,7 +541,6 @@ function createOctagonGroup(
         shadowOpacity: 1,
         shadowEnabled: true,
       });
-      //glowLine.cache();
       glowGroup.add(glowLine);
     });
 
@@ -563,6 +561,7 @@ function createOctagonGroup(
         return dist < radius * 2.5;
       });
 
+      // Click around the shape individually to close it
       if (nearThisGroup) {
         stage.off('click tap', onStageClick);
         buildClosed();
@@ -614,16 +613,6 @@ function createInnerTriangles(
     const current = vertices[i];
     const next = vertices[(i + 1) % vertices.length];
 
-    // Calculates each triangle's center and rotation angle 
-    const triangleCenterX = (centerX + current.x + next.x) / 3;
-    const triangleCenterY = (centerY + current.y + next.y) / 3;
-    const angle = Math.atan2(triangleCenterY - centerY, triangleCenterX - centerX);
-    let textRotation = (angle * 180) / Math.PI;
-
-    if (textRotation > 90 || textRotation < -90) {
-      textRotation += 180;
-    }
-
     const trianglePoints = [centerX, centerY, current.x, current.y, next.x, next.y];
 
     const triangle = new Konva.Line({
@@ -649,6 +638,7 @@ function createInnerTriangles(
       result.push(...topicNodes);
     }
 
+    // Every time you click on a project it opens a popup
     triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
@@ -719,17 +709,9 @@ function createOuterTriangles(
       x: mx + ux * height,
       y: my + uy * height
     };
-
-    const triangleCenterX = (current.x + next.x + tip.x) / 3;
-    const triangleCenterY = (current.y + next.y + tip.y) / 3;
-    const angle = Math.atan2(tip.y - centerY, tip.x - centerX);
-    let textRotation = (angle * 180) / Math.PI;
-
-    if (textRotation > 90 || textRotation < -90) {
-      textRotation += 180;
-    }
-
+    
     const trianglePoints = [current.x, current.y, next.x, next.y, tip.x, tip.y];
+
     const triangle = new Konva.Line({
       points: trianglePoints,
       closed: true,
@@ -741,6 +723,7 @@ function createOuterTriangles(
     container.add(triangle);
     result.push(triangle);
 
+    // Every time you click on a project it opens a popup
     triangle.on('click tap', (e) => {
       const stage = e.target.getStage();
       const pointer = stage?.getPointerPosition();
@@ -762,7 +745,6 @@ function createOuterTriangles(
           .split(',')
           .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
-
       });
     });
 
