@@ -35,21 +35,21 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     y: 15,
     width: stage.width(),
     text: 'Research Projects',
-    fontSize: 80,
+    fontSize: 90,
     letterSpacing: 10,
     fontFamily: 'Arial, sans-serif',
     fontStyle: '700',
     fill: '#446090',
     align: 'center',
     shadowColor: '#446090',
-    shadowBlur: 10,
+    shadowBlur: 5,
     shadowOffset: { x: 5, y: 5 },
     shadowOpacity: 0.5,
   });
 
   const subtitle = new Konva.Text({
     x: 25,
-    y: 100,
+    y: 110,
     width: stage.width(),
     text: 'Explore the research projects of the Interactive Media Lab Dresden',
     fontSize: 50,
@@ -98,7 +98,7 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const sideAngle = (side: number) => (side + 0.5) * (2 * Math.PI / 8);
 
   // Start of green in the idle mode (not the same as separated)
-  const greenStart = { x: 1100, y: 700 }
+  const greenStart = { x: 1100, y: 800 }
   const greenConnections = [1, 0, 7];
 
   // Green's last octagon position
@@ -121,9 +121,9 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   };
 
   const separatedPositions = {
-    green: { x: 600, y: 630 },
-    pink: { x: 2600, y: 670 },
-    yellow: { x:3200, y: 1500 }
+    green: { x: 600, y: 770 },
+    pink: { x: 2600, y: 800 },
+    yellow: { x:3200, y: 1650 }
   };
 
   const greenKonvaGroup = new Konva.Group();
@@ -133,8 +133,8 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
 
   const waveAnimation = new Konva.Animation((frame) => {
     const time = frame.time / 1000;
-    const amplitude = 8;
-    const speed = 1.5;
+    const amplitude = 10;
+    const speed = 2;
 
     groups.forEach(({ konvaGroup, idleStart, separatedPos, getIsOpen }, i) => {
       if (getIsOpen()) return;
