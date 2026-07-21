@@ -660,7 +660,6 @@ function createInnerTriangles(
           .split(',')
           .map(t => normalizeType(t.trim())),
         profile: project?.involved_members ?? "Unknown members"
-
       });
     });
   }
