@@ -1,6 +1,6 @@
 import photo from '$lib/assets/iml.png';
 import Konva from 'konva';
-import { logProjectClick } from '../data/eventLog';
+import { logProjectClick, downloadEventLogAsCSV } from '../data/eventLog';
 import type { Project } from '../data/projects';
 import type { BadgeType } from '../popupRelated/badge';
 import { normalizeType } from '../popupRelated/badge_2';
