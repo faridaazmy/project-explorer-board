@@ -11,12 +11,6 @@ import { closeInfoPanel, createInfoButton } from './infoButton';
 import type { LegendItem } from './legend';
 import { createTopicCornerTriangles, createTopicLegend } from './legend';
 
-const multiTouchAction = new WeakMap<Konva.Node, () => void>();
-function addMultiTouchAction(node: Konva.Node, action: () => void) {
-  multiTouchAction.set(node, action);
-  node.on('click tap', action);
-}
-
 export function createCanvas(container: HTMLDivElement, projects: Project[]) {
   const stage = new Konva.Stage({
     container,
@@ -303,19 +297,6 @@ export function createCanvas(container: HTMLDivElement, projects: Project[]) {
     if (e.touches.length > previousTouchCount) {
       previousTouchCount = e.touches.length
     }
-
-    const rect = stage.container().getBoundingClientRect();
-
-    for (const touch of Array.from(e.changedTouches)) {
-      const target = stage.getIntersection({
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top
-      });
-
-      const action = target ? multiTouchAction.get(target) : undefined;
-      action?.();
-    }
-
     e.preventDefault();
   }, { passive: false });
 
@@ -425,8 +406,8 @@ function createOctagonGroup(
       return triangles;
     });
 
-    octagons.forEach(octagon => addMultiTouchAction(octagon, openAll));
-    closedTriangles.forEach(triangles => addMultiTouchAction(triangles, openAll));
+    octagons.forEach(octagon => octagon.on('click tap', openAll));
+    closedTriangles.forEach(triangles => triangles.on('click tap', openAll));
 
     groupShapes.push(...buildLabel(false));
 
