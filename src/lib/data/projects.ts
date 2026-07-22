@@ -4,6 +4,7 @@ export type Project = {
     [columnName: string]: string;
 };
 
+//Loads the project data from the CSV file and returns it as an array of Project objects.
 export async function loadProjects(): Promise<Project[]>{
     const response = await fetch('/data/iml-projects.csv');
 

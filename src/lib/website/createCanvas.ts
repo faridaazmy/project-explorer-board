@@ -1,15 +1,15 @@
 import photo from '$lib/assets/iml.png';
-import type { Project } from '../data/projects';
 import Konva from 'konva';
+import { logProjectClick } from '../data/eventLog';
+import type { Project } from '../data/projects';
 import type { BadgeType } from '../popupRelated/badge';
 import { normalizeType } from '../popupRelated/badge_2';
-import { createInfoButton, closeInfoPanel } from './infoButton';
-import { createPopup, closeAllPopups } from '../popupRelated/popup';
-import { logProjectClick, downloadEventLogAsCSV } from '../data/eventLog';
+import { closeAllPopups, createPopup } from '../popupRelated/popup';
 import { attachAutoIdle } from '../timer/canvasAutoIdle';
-import { loadImage, preloadProjectImages, addImageToTriangle } from './images';
+import { addImageToTriangle, loadImage, preloadProjectImages } from './images';
+import { closeInfoPanel, createInfoButton } from './infoButton';
 import type { LegendItem } from './legend';
-import { createTopicLegend, createTopicCornerTriangles } from './legend';
+import { createTopicCornerTriangles, createTopicLegend } from './legend';
 
 const multiTouchAction = new WeakMap<Konva.Node, () => void>();
 function addMultiTouchAction(node: Konva.Node, action: () => void) {

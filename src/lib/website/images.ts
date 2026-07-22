@@ -4,6 +4,7 @@ import type { Project } from '../data/projects';
 const imageCache = new Map<string, HTMLImageElement>();
 const thumbnailCache = new Map<string, HTMLCanvasElement>();
 
+//Loads an image and caches it for future use.
 export function loadImage(src: string): Promise<HTMLImageElement> {
   const cachedImage = imageCache.get(src);
 
@@ -24,6 +25,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+//
 async function loadThumbnailImage(src: string): Promise<HTMLCanvasElement> {
   const cachedThumbnail = thumbnailCache.get(src);
 
@@ -51,6 +53,7 @@ async function loadThumbnailImage(src: string): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
+//crops the image
 function crop(image: HTMLImageElement | HTMLCanvasElement, targetWidth: number, targetHeight: number, focusX = 0.5, focusY = 0.5) {
   const imageRatio = image.width / image.height;
   const targetRatio = targetWidth / targetHeight;
@@ -87,16 +90,16 @@ export function addImageToTriangle(container: Konva.Container, layer: Konva.Laye
     }
   });
 
-  const outline = new Konva.Line({
+  /*const outline = new Konva.Line({
     points,
     closed: true,
-    stroke: 'black',
+    stroke: 'white',
     strokeWidth: 2,
     listening: false
-  });
+  });*/
 
   container.add(imgGroup);
-  container.add(outline);
+  //container.add(outline);
 
   // Fill image asynchronously but nodes are already tracked
   const ready = loadThumbnailImage(project.teaser_image).then(image => {
@@ -111,9 +114,10 @@ export function addImageToTriangle(container: Konva.Container, layer: Konva.Laye
     });
     imgGroup.add(konvaImage);
     imgGroup.cache();
+    layer.batchDraw();
   }).catch(() => {});
 
-  return { nodes: [imgGroup, outline], ready };
+  return { nodes: [imgGroup] , ready };
 }
 
 export function preloadProjectImages(projects: Project[]) {
